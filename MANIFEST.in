@@ -1,0 +1,33 @@
+# include license files
+include LICENSE
+recursive-include kaxbot *.LICENSE
+
+# include requirements files
+include requirements/base.in
+include requirements/base.txt
+include requirements/extra-*.in
+include requirements/extra-*.txt
+
+# include locale files
+recursive-include kaxbot locales/*.po
+
+# include data folders for cogs
+recursive-include kaxbot/**/data *
+
+# include *.export files from the test fixtures
+recursive-include kaxbot *.export
+
+# include the py.typed file informing about KaxBot being typed
+recursive-include kaxbot py.typed
+
+# include *.sql files from postgres driver
+recursive-include kaxbot/core/_drivers/postgres *.sql
+
+# include tests
+graft tests
+
+# include tox configuration
+include tox.ini
+
+# exclude files containing byte-code and compiled libs
+global-exclude *.py[cod]
