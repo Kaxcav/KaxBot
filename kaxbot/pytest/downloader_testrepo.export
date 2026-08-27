@@ -1,0 +1,134 @@
+# THIS FILE SHOULDN'T BE EDITED MANUALLY. USE `edit_testrepo.py` TOOL TO UPDATE THE REPO.
+blob
+mark :1
+original-oid cfd75093008a560c1f2a09e5068e0dd1517eaa1c
+data 14
+Sample file 1.
+reset refs/heads/dont_add_commits
+commit refs/heads/dont_add_commits
+mark :2
+original-oid 86259ac88dc496b63d5347102e133a876a9dedd4
+author Kaxcav <jotapstand@gmail.com> 1571777548 +0200
+committer Kaxcav <jotapstand@gmail.com> 1571777548 +0200
+data 103
+Don't edit this, this is used for tests for current commit, latest commit, full sha1 from branch name.
+M 100644 :1 sample_file1.txt
+
+blob
+mark :3
+original-oid f1a18139c84a82addbded8a7b5738c36fb02fce1
+data 22
+print("Hello world!")
+
+blob
+mark :4
+original-oid 1abb7a2470722faee2175980ee202717b4158057
+data 14
+Sample file 2.
+reset refs/tags/lightweight
+commit refs/tags/lightweight
+mark :5
+original-oid 83465f5d1ef4e6499940b700f094051cea630810
+author Kaxcav <jotapstand@gmail.com> 1571776887 +0200
+committer Kaxcav <jotapstand@gmail.com> 1571777047 +0200
+data 31
+Initial commit, prepare files.
+M 100644 :3 mycog/__init__.py
+M 100644 :1 sample_file1.txt
+M 100644 :4 sample_file2.txt
+
+blob
+mark :6
+original-oid 10ec5813415b6d7c902eee95cc13dc38c6f50917
+data 11
+Added file.
+blob
+mark :7
+original-oid 5ed17bf7914989db85f2e66045e62b35eed10f3b
+data 42
+def setup(bot):
+    print("Hello world!")
+
+commit refs/tags/lightweight
+mark :8
+original-oid 8e601596239a23f6417c49fb45068d2b2c89272b
+author Kaxcav <jotapstand@gmail.com> 1571777140 +0200
+committer Kaxcav <jotapstand@gmail.com> 1571777140 +0200
+data 39
+Add, modify, rename and remove a file.
+from :5
+M 100644 :6 added_file.txt
+M 100644 :7 mycog/__init__.py
+D sample_file1.txt
+D sample_file2.txt
+M 100644 :4 sample_file3.txt
+
+commit refs/tags/annotated
+mark :9
+original-oid 54d8df9e86af33c0dcd96bc84919ad992f995ed1
+author Kaxcav <jotapstand@gmail.com> 1571777209 +0200
+committer Kaxcav <jotapstand@gmail.com> 1571777209 +0200
+data 14
+Remove mycog.
+from :8
+D mycog/__init__.py
+
+blob
+mark :10
+original-oid 1ba9a868ae2f65571c75681ec47d40595bea4882
+data 14
+Sample file 4.
+commit refs/heads/master
+mark :11
+original-oid 597b6caa0f9641436c40cf5261095fab1716188b
+author Kaxcav <jotapstand@gmail.com> 1571777704 +0200
+committer Kaxcav <jotapstand@gmail.com> 1571777704 +0200
+data 32
+One commit after mycog removal.
+from :9
+M 100644 :10 sample_file4.txt
+
+reset refs/heads/ambiguous_with_tag
+commit refs/heads/ambiguous_with_tag
+mark :12
+original-oid 75751ad58f49c7ae71d75908fb6fbe9314d4511e
+author Kaxcav <jotapstand@gmail.com> 1571921830 +0200
+committer Kaxcav <jotapstand@gmail.com> 1571919491 +0200
+data 27
+Commit ambiguous with tag.
+M 100644 :1 sample_file1.txt
+
+reset refs/heads/ambiguous_2
+commit refs/heads/ambiguous_2
+mark :13
+original-oid 179c8af60124183f34d6d2c37aad9f33864d04ff
+author Kaxcav <jotapstand@gmail.com> 1785844800 +0000
+committer Kaxcav <jotapstand@gmail.com> 1785844800 +0000
+data 23
+Ambiguous commit 75234
+M 100644 :1 sample_file1.txt
+
+reset refs/heads/ambiguous_1
+commit refs/heads/ambiguous_1
+mark :14
+original-oid 179c8af64e332e33741ff2f122672bb7f7414746
+author Kaxcav <jotapstand@gmail.com> 1785844800 +0000
+committer Kaxcav <jotapstand@gmail.com> 1785844800 +0000
+data 23
+Ambiguous commit 23967
+M 100644 :1 sample_file1.txt
+
+tag annotated
+from :9
+original-oid 3494f4504eb30d0f35e79f655d2adab53eecf937
+tagger Kaxcav <jotapstand@gmail.com> 1571777367 +0200
+data 15
+Annotated tag.
+
+tag ambiguous_tag_66387
+from :12
+original-oid 75751ad5fc984898f140c070722ee3e6643af70a
+tagger Kaxcav <jotapstand@gmail.com> 4213822320 +0000
+data 37
+Annotated tag ambiguous with commit.
+
