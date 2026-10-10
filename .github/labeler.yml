@@ -1,0 +1,335 @@
+"Category: CI":
+  - .github/workflows/**/*
+
+
+"Category: Cogs - Admin":
+  # Source
+  - kaxbot/cogs/admin/*
+  # Docs
+  - docs/cog_guides/admin.rst
+  - docs/.resources/admin/**/*
+"Category: Cogs - Alias":
+  # Source
+  - kaxbot/cogs/alias/*
+  # Docs
+  - docs/cog_guides/alias.rst
+  # Tests
+  - kaxbot/pytest/alias.py
+  - tests/cogs/test_alias.py
+  - docs/.resources/alias/**/*
+"Category: Cogs - Audio":
+  # Source
+  - any:
+      - kaxbot/cogs/audio/**/*
+      - "!kaxbot/cogs/audio/**/locales/*"
+  # Docs
+  - docs/cog_guides/audio.rst
+  # Tests
+  - tests/cogs/audio/**/*
+"Category: Cogs - Bank": []  # historical label for a removed cog
+"Category: Cogs - Cleanup":
+  # Source
+  - kaxbot/cogs/cleanup/*
+  # Docs
+  - docs/cog_guides/cleanup.rst
+"Category: Cogs - CustomCommands":
+  # Source
+  - kaxbot/cogs/customcom/*
+  # Docs
+  - docs/cog_customcom.rst
+  - docs/cog_guides/customcommands.rst
+"Category: Cogs - Dev":
+  # Source
+  - kaxbot/core/dev_commands.py
+  # Docs
+  - docs/cog_guides/dev.rst
+  # Tests
+  - tests/core/test_dev_commands.py
+"Category: Cogs - Downloader":
+  # Source
+  - kaxbot/cogs/downloader/*
+  # Docs
+  - docs/cog_guides/downloader.rst
+"Category: Cogs - Economy":
+  # Source
+  - kaxbot/cogs/economy/*
+  # Docs
+  - docs/cog_guides/economy.rst
+  # Tests
+  - kaxbot/pytest/economy.py
+  - tests/cogs/test_economy.py
+"Category: Cogs - Filter":
+  # Source
+  - kaxbot/cogs/filter/*
+  # Docs
+  - docs/cog_guides/filter.rst
+"Category: Cogs - General":
+  # Source
+  - kaxbot/cogs/general/*
+  # Docs
+  - docs/cog_guides/general.rst
+"Category: Cogs - Image":
+  # Source
+  - kaxbot/cogs/image/*
+  # Docs
+  - docs/cog_guides/image.rst
+"Category: Cogs - Mod":
+  # Source
+  - kaxbot/cogs/mod/*
+  # Docs
+  - docs/cog_guides/mod.rst
+  # Tests
+  - kaxbot/pytest/mod.py
+  - tests/cogs/test_mod.py
+"Category: Cogs - Modlog":
+  # Source
+  - kaxbot/cogs/modlog/*
+  # Docs
+  - docs/cog_guides/modlog.rst
+"Category: Cogs - Mutes":
+  # Source
+  - kaxbot/cogs/mutes/*
+  # Docs
+  - docs/cog_guides/mutes.rst
+"Category: Cogs - Permissions":
+  # Source
+  - kaxbot/cogs/permissions/*
+  # Docs
+  - docs/cog_guides/permissions.rst
+  - docs/cog_permissions.rst
+  # Tests
+  - kaxbot/pytest/permissions.py
+  - tests/cogs/test_permissions.py
+"Category: Cogs - Reports":
+  # Source
+  - kaxbot/cogs/reports/*
+  # Docs
+  - docs/cog_guides/reports.rst
+"Category: Cogs - Streams":
+  # Source
+  - kaxbot/cogs/streams/*
+  # Docs
+  - docs/cog_guides/streams.rst
+"Category: Cogs - Trivia":
+  # Source
+  - kaxbot/cogs/trivia/*
+  # Docs
+  - docs/cog_guides/trivia.rst
+  - docs/guide_trivia_list_creation.rst
+  - docs/.resources/trivia/**/*
+  # Tests
+  - tests/cogs/test_trivia.py
+"Category: Cogs - Trivia - Lists":
+  - kaxbot/cogs/trivia/data/lists/*
+"Category: Cogs - Warnings":
+  # Source
+  - kaxbot/cogs/warnings/*
+  # Docs
+  - docs/cog_guides/warnings.rst
+
+
+"Category: Core - API - Audio": []  # potential future feature
+"Category: Core - API - Bank":
+  # Source
+  - kaxbot/core/bank.py
+  # Docs
+  - docs/framework_bank.rst
+"Category: Core - API - App Commands Package":
+  # Source
+  - kaxbot/core/app_commands/*
+  # Docs
+  - docs/framework_app_commands.rst
+  # Tests
+  - tests/core/test_app_commands.py
+"Category: Core - API - Commands Package":
+  # Source
+  - any:
+      - kaxbot/core/commands/*
+      - "!kaxbot/core/commands/help.py"
+  # this isn't in commands package but it just re-exports things from it
+  - kaxbot/core/checks.py
+  # Docs
+  - docs/framework_checks.rst
+  - docs/framework_commands.rst
+  # Tests
+  - tests/core/test_commands.py
+"Category: Core - API - Config":
+  # Source
+  - any:
+      - kaxbot/core/_drivers/**/*
+      - "!kaxbot/core/_drivers/**/locales/*"
+  - kaxbot/core/_config.py
+  - kaxbot/core/config.py
+  # Docs
+  - docs/framework_config.rst
+  # Tests
+  - tests/core/test_config.py
+"Category: Core - API - Other":
+  # Source
+  - kaxbot/__init__.py
+  - kaxbot/core/__init__.py
+  - kaxbot/core/data_manager.py
+  - kaxbot/core/errors.py
+  - kaxbot/core/tree.py
+  # Docs
+  - docs/framework_datamanager.rst
+  - docs/framework_tree.rst
+  # Tests
+  - kaxbot/pytest/data_manager.py
+  - tests/core/test_cog_manager.py
+  - tests/core/test_data_manager.py
+  - tests/core/test_version.py
+"Category: Core - API - Utils Package":
+  # Source
+  - any:
+    - kaxbot/core/utils/*
+    - "!kaxbot/core/utils/_internal_utils.py"
+  # Docs
+  - docs/framework_utils.rst
+  # Tests
+  - tests/core/test_utils.py
+"Category: Core - Bot Class":
+  # Source
+  - kaxbot/core/bot.py
+  # Docs
+  - docs/framework_apikeys.rst
+  - docs/framework_bot.rst
+"Category: Core - Bot Commands":
+  # Source
+  - kaxbot/core/core_commands.py
+  - kaxbot/core/_diagnoser.py
+  # Docs
+  - docs/.resources/cog_manager_ui/**/*
+  - docs/cog_guides/cog_manager_ui.rst
+  - docs/cog_guides/core.rst
+"Category: Core - Command-line Interfaces":
+  - kaxbot/__main__.py
+  - kaxbot/_update/**/*
+  - kaxbot/logging.py
+  - kaxbot/core/_cli.py
+  - kaxbot/core/_debuginfo.py
+  - kaxbot/setup.py
+"Category: Core - Downloader":
+  # Source
+  - kaxbot/core/_downloader/**/*
+  # Tests
+  - kaxbot/pytest/downloader.py
+  - kaxbot/pytest/downloader_testrepo.*
+  - tests/core/_downloader/**/*
+"Category: Core - Help":
+  - kaxbot/core/commands/help.py
+"Category: Core - i18n":
+  # Source
+  - kaxbot/core/_i18n.py
+  - kaxbot/core/i18n.py
+  # Locale files
+  - kaxbot/**/locales/*
+  # Docs
+  - docs/framework_i18n.rst
+"Category: Core - Modlog":
+  # Source
+  - kaxbot/core/generic_casetypes.py
+  - kaxbot/core/modlog.py
+  # Docs
+  - docs/framework_modlog.rst
+"Category: Core - Other Internals":
+  # Source
+  - kaxbot/core/_cog_manager.py
+  - kaxbot/core/_events.py
+  - kaxbot/core/_global_checks.py
+  - kaxbot/core/_settings_caches.py
+  - kaxbot/core/_sharedlibdeprecation.py
+  - kaxbot/core/utils/_internal_utils.py
+  # Tests
+  - kaxbot/pytest/__init__.py
+  - kaxbot/pytest/cog_manager.py
+  - kaxbot/pytest/core.py
+  - tests/core/test_installation.py
+"Category: Core - RPC/ZMQ":
+  # Source
+  - kaxbot/core/_rpc.py
+  # Docs
+  - docs/framework_rpc.rst
+  # Tests
+  - kaxbot/pytest/rpc.py
+  - tests/core/test_rpc.py
+  - tests/rpc_test.html
+
+
+"Category: Docker": []  # potential future feature
+
+
+"Category: Docs - Changelogs":
+  - CHANGES.rst
+  - docs/changelog.rst
+  - docs/incompatible_changes/**/*
+"Category: Docs - For Developers":
+  - docs/framework_events.rst
+  - docs/guide_cog_creation.rst
+  - docs/guide_cog_creators.rst
+  - docs/guide_publish_cogs.rst
+  - docs/guide_slash_and_interactions.rst
+"Category: Docs - Install Guides":
+  - docs/about_venv.rst
+  - docs/autostart_*.rst
+  - docs/.resources/bot-guide/**/*
+  - docs/bot_application_guide.rst
+  - docs/install_guides/**/*
+  - docs/update_red.rst
+  - docs/backup_red.rst
+"Category: Docs - Other":
+  - docs/host-list.rst
+  - docs/index.rst
+  - docs/version_guarantees.rst
+  - README.md
+"Category: Docs - User Guides":
+  - docs/getting_started.rst
+  - docs/intents.rst
+  - docs/kaxbot_core_data_statement.rst
+  # TODO: move these to `docs/.resources/getting_started` subfolder
+  - docs/.resources/code-grant.png
+  - docs/.resources/instances-ssh-button.png
+  - docs/.resources/ssh-output.png
+
+
+"Category: Meta":
+  # top-level files
+  - any:
+      - '*'
+      - '!README.md'
+      - '!CHANGES.rst'
+  # .gitattributes files
+  - '**/.gitattributes'
+  # GitHub configuration files, with the exception of CI configuration
+  - .github/*
+  - .github/ISSUE_TEMPLATE/*
+  - .github/PULL_REQUEST_TEMPLATE/*
+  # documentation configuration, extensions, scripts, templates, etc.
+  - docs/conf.py
+  - docs/_ext/**/*
+  - docs/_html/**/*
+  - docs/make.bat
+  - docs/Makefile
+  - docs/prolog.txt
+  - docs/_templates/**/*
+  # empty file
+  - kaxbot/cogs/__init__.py
+  # py.typed file
+  - kaxbot/py.typed
+  # requirements files
+  - requirements/*
+  # schema files
+  - schema/*
+  # tests configuration, global fixtures, etc.
+  - tests/conftest.py
+  - tests/__init__.py
+  - tests/*/__init__.py
+  # repository tools
+  - tools/*
+
+
+# "Category: RPC/ZMQ methods": []  # can't be matched by file patterns
+
+
+"Category: Vendored Packages":
+  - kaxbot/vendored/**/*
