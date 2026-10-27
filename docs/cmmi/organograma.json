@@ -1,0 +1,277 @@
+{
+  "schema_version": "4.0.0",
+  "software_id": "kaxbot",
+  "software_name": "KaxBot",
+  "repo_root_hint": "/home/kaxcav/KaxBot",
+  "revision": 3,
+  "updated_at": "2026-11-30T23:07:05.290229792+00:00",
+  "architecture_plane": {
+    "nodes": [
+      {
+        "id": "root-kaxbot",
+        "parent_id": null,
+        "order": "a0",
+        "kind": "ProductRoot",
+        "label": "KaxBot",
+        "summary": "Dual-Plane Architecture Root for KaxBot (Discord bot framework)",
+        "layer": "domain",
+        "write_globs": [
+          "**"
+        ],
+        "requirement_ids": [
+          "@REQ-KAXBOT-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-github",
+        "parent_id": "root-kaxbot",
+        "order": "a0",
+        "kind": "Subsystem",
+        "label": ".github",
+        "summary": "24 files mapped in .github",
+        "layer": "domain",
+        "write_globs": [
+          ".github/**"
+        ],
+        "requirement_ids": [
+          "@REQ-CI-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-docs",
+        "parent_id": "root-kaxbot",
+        "order": "a1",
+        "kind": "Subsystem",
+        "label": "docs",
+        "summary": "118 files mapped in docs",
+        "layer": "domain",
+        "write_globs": [
+          "docs/**"
+        ],
+        "requirement_ids": [
+          "@REQ-DOCS-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-kaxbot",
+        "parent_id": "root-kaxbot",
+        "order": "a2",
+        "kind": "Subsystem",
+        "label": "kaxbot",
+        "summary": "261 files mapped in kaxbot",
+        "layer": "domain",
+        "write_globs": [
+          "kaxbot/**"
+        ],
+        "requirement_ids": [
+          "@REQ-CORE-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-requirements",
+        "parent_id": "root-kaxbot",
+        "order": "a3",
+        "kind": "Subsystem",
+        "label": "requirements",
+        "summary": "10 files mapped in requirements",
+        "layer": "ui",
+        "write_globs": [
+          "requirements/**"
+        ],
+        "requirement_ids": [
+          "@REQ-DEPS-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-root-files",
+        "parent_id": "root-kaxbot",
+        "order": "a4",
+        "kind": "Subsystem",
+        "label": "root-files",
+        "summary": "22 files mapped in root-files",
+        "layer": "domain",
+        "write_globs": [
+          "*"
+        ],
+        "requirement_ids": [
+          "@REQ-PKG-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-schema",
+        "parent_id": "root-kaxbot",
+        "order": "a5",
+        "kind": "Subsystem",
+        "label": "schema",
+        "summary": "3 files mapped in schema",
+        "layer": "domain",
+        "write_globs": [
+          "schema/**"
+        ],
+        "requirement_ids": [
+          "@REQ-SCHEMA-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-tests",
+        "parent_id": "root-kaxbot",
+        "order": "a6",
+        "kind": "TestSuite",
+        "label": "tests",
+        "summary": "26 files mapped in tests",
+        "layer": "test",
+        "write_globs": [
+          "tests/**"
+        ],
+        "requirement_ids": [
+          "@REQ-TEST-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-tools",
+        "parent_id": "root-kaxbot",
+        "order": "a7",
+        "kind": "Subsystem",
+        "label": "tools",
+        "summary": "3 files mapped in tools",
+        "layer": "domain",
+        "write_globs": [
+          "tools/**"
+        ],
+        "requirement_ids": [
+          "@REQ-TOOLS-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      }
+    ],
+    "edges": []
+  },
+  "workforce_plane": {
+    "agents": []
+  }
+}

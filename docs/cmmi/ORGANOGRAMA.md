@@ -1,0 +1,41 @@
+# 🏛️ Organograma Estrutural Vivo — KaxBot
+
+> **Revisão:** `3` · **Estado Global CMMI:** `PlannedAndLocked` · **Fonte Canônica:** `docs/cmmi/organograma.json`
+
+## 1. Plano 1 — Arquitetura do Software (WBS)
+
+```mermaid
+flowchart TD
+    N_root_kaxbot["ProductRoot: KaxBot<br/>[PlannedAndLocked]"]
+    N_sub_github["Subsystem: .github<br/>[domain]"]
+    N_sub_docs["Subsystem: docs<br/>[domain]"]
+    N_sub_kaxbot["Subsystem: kaxbot<br/>[domain]"]
+    N_sub_requirements["Subsystem: requirements<br/>[ui]"]
+    N_sub_root_files["Subsystem: root-files<br/>[domain]"]
+    N_sub_schema["Subsystem: schema<br/>[domain]"]
+    N_sub_tests["TestSuite: tests<br/>@REQ-TEST-001"]
+    N_sub_tools["Subsystem: tools<br/>[domain]"]
+
+    N_root_kaxbot --> N_sub_github
+    N_root_kaxbot --> N_sub_docs
+    N_root_kaxbot --> N_sub_kaxbot
+    N_root_kaxbot --> N_sub_requirements
+    N_root_kaxbot --> N_sub_root_files
+    N_root_kaxbot --> N_sub_schema
+    N_root_kaxbot --> N_sub_tests
+    N_root_kaxbot --> N_sub_tools
+```
+
+## 2. Matriz de Rastreabilidade Bidirecional (`REQM / CM`)
+
+| Requisito (`@REQ-*`) | Nó do Organograma | Camada | `write_globs` Autorizados | Estado CMMI | Testes |
+|---|---|---|---|---|---|
+| `@REQ-KAXBOT-001` | `root-kaxbot` | `domain` | `**` | `PlannedAndLocked` | `green` |
+| `@REQ-CI-001` | `sub-github` | `domain` | `.github/**` | `PlannedAndLocked` | `green` |
+| `@REQ-DOCS-001` | `sub-docs` | `domain` | `docs/**` | `PlannedAndLocked` | `green` |
+| `@REQ-CORE-001` | `sub-kaxbot` | `domain` | `kaxbot/**` | `PlannedAndLocked` | `green` |
+| `@REQ-DEPS-001` | `sub-requirements` | `ui` | `requirements/**` | `PlannedAndLocked` | `green` |
+| `@REQ-PKG-001` | `sub-root-files` | `domain` | `*` | `PlannedAndLocked` | `green` |
+| `@REQ-SCHEMA-001` | `sub-schema` | `domain` | `schema/**` | `PlannedAndLocked` | `green` |
+| `@REQ-TEST-001` | `sub-tests` | `test` | `tests/**` | `PlannedAndLocked` | `green` |
+| `@REQ-TOOLS-001` | `sub-tools` | `domain` | `tools/**` | `PlannedAndLocked` | `green` |
