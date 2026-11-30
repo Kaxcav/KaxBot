@@ -1,0 +1,10 @@
+index:
+  max_file_size: 524288
+  exclude:
+    - "**/.git/**"
+    - "**/.kaxcav/**"
+    - "**/.fabrica/**"
+    - "**/node_modules/**"
+    - "**/target/**"
+    - "**/dist/**"
+    - "**/build/**"
