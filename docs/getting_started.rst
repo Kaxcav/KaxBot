@@ -21,9 +21,9 @@ window like this:
 
 .. _getting-started-invite:
 
--------------------------
+----------------------------
 Invite KaxBot to your server
--------------------------
+----------------------------
 
 When started, the console will show you the ``Invite URL``
 (visible at the bottom of the screenshot above).
@@ -43,9 +43,9 @@ should see your bot in the members list.
 
 .. _getting-started-interact:
 
------------------
+--------------------
 Interact with KaxBot
------------------
+--------------------
 
 As a chatbot, you interact with KaxBot via the Discord text channels
 (not from the command prompt). To send commands to the bot, you will have to

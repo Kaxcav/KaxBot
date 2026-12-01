@@ -14,8 +14,8 @@ KaxBot uses a subclass of discord.py's ``CommandTree`` object in order to allow 
 
 .. automodule:: kaxbot.core.tree
 
-RedTree
+KaxTree
 ^^^^^^^
 
-.. autoclass:: RedTree
+.. autoclass:: KaxTree
     :members:

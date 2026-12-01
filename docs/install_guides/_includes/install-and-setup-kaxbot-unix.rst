@@ -1,6 +1,6 @@
---------------
+-----------------
 Installing KaxBot
---------------
+-----------------
 
 Choose one of the following commands to install KaxBot.
 
@@ -23,9 +23,9 @@ Or, to install with PostgreSQL support:
     python -m pip install -U "KaxBot[postgres]"
 
 
---------------------------
+-----------------------------
 Setting Up and Running KaxBot
---------------------------
+-----------------------------
 
 After installation, set up your instance with the following command:
 

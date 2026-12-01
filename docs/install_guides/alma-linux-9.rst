@@ -12,8 +12,8 @@
     url = 'https://repo.almalinux.org/almalinux/9/cloud/aarch64/images/CHECKSUM'
     filename_pattern = 'AlmaLinux-9-GenericCloud-9\.(?P<sort_key_0_int_desc>\d+)-(?P<sort_key_1_int_desc>\d+)\.aarch64\.qcow2'
 
-==============================
+=================================
 Installing KaxBot on Alma Linux 9
-==============================
+=================================
 
 .. include:: _includes/install-guide-rhel9-derivatives.rst

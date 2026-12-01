@@ -14,8 +14,8 @@
     url_xpath = ".//*[@id='ol9_aarch64']//a[@class='kvm-image']/@href"
     checksum_xpath = ".//*[@id='ol9_aarch64']//*[@class='kvm-sha256']/text()"
 
-================================
+===================================
 Installing KaxBot on Oracle Linux 9
-================================
+===================================
 
 .. include:: _includes/install-guide-rhel9-derivatives.rst

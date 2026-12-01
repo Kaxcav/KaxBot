@@ -16,8 +16,8 @@
     checksum_xpath = ".//*[@id='ol8_aarch64']//*[@class='kvm-sha256']/text()"
     expected_java_version = 21
 
-======================================
+=========================================
 Installing KaxBot on Oracle Linux 8.6-8.x
-======================================
+=========================================
 
 .. include:: _includes/install-guide-rhel8-derivatives.rst

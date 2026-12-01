@@ -16,9 +16,9 @@
     download_type = 'tart-image'
     image = 'ghcr.io/cirruslabs/macos-tahoe-vanilla:latest'
 
-=======================
+==========================
 Installing KaxBot on macOS
-=======================
+==========================
 
 .. include:: _includes/supported-arch-x64+aarch64.rst
 

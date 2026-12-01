@@ -4,9 +4,9 @@
     # cloud-init (which is required for install testing) is not available in Raspberry Pi OS 12
     # https://www.raspberrypi.com/news/cloud-init-on-raspberry-pi-os/
 
-======================================================
+=========================================================
 Installing KaxBot on Raspberry Pi OS (Legacy) 12 Bookworm
-======================================================
+=========================================================
 
 .. include:: _includes/supported-arch-aarch64+armv7l.rst
 

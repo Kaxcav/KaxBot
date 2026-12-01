@@ -1,8 +1,8 @@
 .. _backup-kaxbot:
 
-============================
+===============================
 Backing Up and Restoring KaxBot
-============================
+===============================
 
 KaxBot can be backed up and restored to any system as long as it is a supported per our `end-user-guarantees`.
 The system it's restored to can be different from the system that was backed up.

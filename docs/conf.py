@@ -252,7 +252,7 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "dpy": (dpy_docs_url, None),
     "motor": ("https://motor.readthedocs.io/en/stable/", None),
-    "babel": ("http://babel.pocoo.org/en/stable/", None),
+    "babel": ("https://babel.pocoo.org/en/stable/", None),
     "dateutil": ("https://dateutil.readthedocs.io/en/stable/", None),
 }
 

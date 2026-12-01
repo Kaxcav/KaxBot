@@ -1,7 +1,7 @@
 .. Publishing cogs for KaxBot
 
 Publishing cogs for KaxBot
-=======================
+==========================
 
 Users of KaxBot install 3rd-party cogs using Downloader cog. To make your cog available
 to install for others, you will have to create a git repository

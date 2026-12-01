@@ -12,9 +12,9 @@
     url = 'https://cdn.amazonlinux.com/al2023/os-images/latest/kvm-arm64/SHA256SUMS'
     filename_pattern = '.*\.qcow2'
 
-===================================
+======================================
 Installing KaxBot on Amazon Linux 2023
-===================================
+======================================
 
 .. include:: _includes/supported-arch-x64+aarch64.rst
 

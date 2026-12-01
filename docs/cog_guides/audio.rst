@@ -348,15 +348,15 @@ If the track progress is stuck on 00:00 when you run ``[p]now``:
 
 .. _advanced-usage:
 
--------------------------------------------------
+----------------------------------------------------
 Lavalink - KaxBot Community-Supported Advanced Usage
--------------------------------------------------
+----------------------------------------------------
 
 .. _multibots:
 
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Setting up Multiple KaxBot Instances with Audio on the Same Host
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. warning::
 
@@ -479,9 +479,9 @@ Finally, you can run the following to retrieve logs for the service, when you ne
 
 .. _obtaining-the-latest-lavalink:
 
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Obtaining the latest Lavalink.jar on a KaxBot update
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 **To manually download the jar**
 

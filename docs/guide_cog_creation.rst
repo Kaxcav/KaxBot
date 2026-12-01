@@ -3,9 +3,9 @@
 .. role:: python(code)
     :language: python
 
-=====================
+========================
 Creating cogs for KaxBot
-=====================
+========================
 
 This guide serves as a tutorial on creating cogs for KaxBot.
 It will cover the basics of setting up a package for your

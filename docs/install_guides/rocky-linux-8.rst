@@ -18,8 +18,8 @@
     filename_pattern = 'Rocky-8-GenericCloud\.latest\.aarch64\.qcow2'
     expected_java_version = 21
 
-=====================================
+========================================
 Installing KaxBot on Rocky Linux 8.6-8.x
-=====================================
+========================================
 
 .. include:: _includes/install-guide-rhel8-derivatives.rst
