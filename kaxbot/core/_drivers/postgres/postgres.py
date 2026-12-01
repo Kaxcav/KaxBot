@@ -178,7 +178,7 @@ class PostgresDriver(BaseDriver):
     async def toggle(self, identifier_data: IdentifierData, default: bool) -> bool:
         try:
             return await self._execute(
-                "SELECT kax_config.inc($1, $2)",
+                "SELECT kax_config.toggle($1, $2)",
                 encode_identifier_data(identifier_data),
                 default,
                 method=self._pool.fetchval,
