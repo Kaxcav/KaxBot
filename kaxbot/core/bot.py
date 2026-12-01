@@ -28,7 +28,6 @@ from typing import (
     Any,
     Literal,
     MutableMapping,
-    Set,
     overload,
     TYPE_CHECKING,
 )
@@ -53,7 +52,6 @@ from . import (
 from ._cli import ExitCodes
 from ._cog_manager import CogManager, CogManagerUI
 from .core_commands import Core
-from .data_manager import cog_data_path
 from .dev_commands import Dev
 from ._events import init_events
 from ._global_checks import init_global_checks
@@ -234,6 +232,7 @@ class KaxBot(
         **kwargs: Any,
     ) -> None:
         self._shutdown_mode = ExitCodes.CRITICAL
+        self._login_attempted = False
         self._cli_flags = cli_flags
         self._config = _get_core_config()
         self.rpc_enabled = cli_flags.rpc
@@ -1394,6 +1393,10 @@ class KaxBot(
         if not self.owner_ids:
             raise _NoOwnerSet("Bot doesn't have any owner set!")
 
+    async def login(self, token: str) -> None:
+        self._login_attempted = True
+        await super().login(token)
+
     async def start(self, token: str) -> None:
         # Overriding start to call _pre_login() before login()
         await self._pre_login()
@@ -1815,7 +1818,7 @@ class KaxBot(
         try:
             await lib.setup(self)
             await self.tree.kax_check_enabled()
-        except Exception as e:
+        except Exception:
             await self._remove_module_references(lib.__name__)
             await self._call_module_finalizers(lib, name)
             raise
@@ -2377,7 +2380,10 @@ class KaxBot(
 
     async def close(self):
         """Logs out of Discord and closes all connections."""
-        await super().close()
+        # discord.py only builds its shard event queue during login(), so its close()
+        # fails on a bot that exits earlier (--dry-run, missing token or prefix).
+        if self._login_attempted:
+            await super().close()
         await _drivers.get_driver_class().teardown()
         try:
             if self.rpc_enabled:
@@ -2505,7 +2511,7 @@ class KaxBot(
             except commands.commands.KaxUnhandledAPI:
                 log.warning(f"{stype}.{sname} did not handle data deletion ")
                 failures["unhandled"].append(sname)
-            except Exception as exc:
+            except Exception:
                 log.exception(f"{stype}.{sname} errored when handling data deletion ")
                 failures[stype].append(sname)
 
