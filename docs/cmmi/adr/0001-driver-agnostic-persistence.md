@@ -16,8 +16,10 @@ application commands.
 
 1. All state flows through `Config` (namespaced JSON documents) or
    `data_manager` (per-cog/per-user files). The concrete store is selected
-   per instance at setup time (SQLite via `apsw` by default, optional
-   PostgreSQL) and cogs never open database files or issue SQL directly.
+   per instance at setup time (JSON by default, optional PostgreSQL) and
+   cogs never open Config database files or issue SQL directly (`apsw` is
+   only used by the Audio cog via `core/utils/dbtools.py` for its local
+   SQLite cache).
 2. Prefix commands live in `core/commands/`, application commands in
    `core/app_commands/`; a cog registers both surfaces and keeps them in
    sync. Cross-cog coordination happens only through `Config`,
