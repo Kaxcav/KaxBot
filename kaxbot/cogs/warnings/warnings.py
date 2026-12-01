@@ -103,10 +103,8 @@ class Warnings(commands.Cog):
                 "case_str": "Unwarned",
             },
         ]
-        try:
+        with contextlib.suppress(RuntimeError):
             await modlog.register_casetypes(casetypes_to_register)
-        except RuntimeError:
-            pass
 
     @commands.group()
     @commands.guild_only()
@@ -672,7 +670,7 @@ class Warnings(commands.Cog):
             return
         await menu(ctx, pages)
 
-    @commands.command()
+    @commands.hybrid_command()
     @commands.guild_only()
     async def mywarnings(self, ctx: commands.Context):
         """List warnings for yourself."""

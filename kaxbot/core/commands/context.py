@@ -133,6 +133,13 @@ class Context(DPYContext):
         bool
             :code:`True` if adding the reaction succeeded.
         """
+        if self.interaction is not None:
+            if not self.interaction.response.is_done():
+                await self.send(message or str(reaction), ephemeral=True)
+                return True
+            if message is not None:
+                await self.send(message, ephemeral=True)
+            return False
         try:
             if not can_user_react_in(self.me, self.channel):
                 raise RuntimeError

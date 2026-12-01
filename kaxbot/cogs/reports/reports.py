@@ -6,7 +6,7 @@ from copy import copy
 import contextlib
 import discord
 
-from kaxbot.core import Config, commands
+from kaxbot.core import Config, app_commands, commands
 from kaxbot.core.utils import AsyncIter
 from kaxbot.core.utils.chat_formatting import pagify, box
 from kaxbot.core.utils.antispam import AntiSpam
@@ -239,7 +239,10 @@ class Reports(commands.Cog):
         )
         return ticket_number
 
-    @commands.group(name="report", usage="[text]", invoke_without_command=True)
+    @commands.hybrid_group(
+        name="report", usage="[text]", fallback="send", invoke_without_command=True
+    )
+    @app_commands.rename(_report="text")
     async def report(self, ctx: commands.Context, *, _report: str = ""):
         """Send a report.
 
@@ -308,17 +311,22 @@ class Reports(commands.Cog):
         with contextlib.suppress(discord.Forbidden, discord.HTTPException):
             if val is None:
                 if await self.config.guild(guild).output_channel() is None:
-                    await author.send(
-                        _(
-                            "This server has no reports channel set up. Please contact a server admin."
-                        )
+                    err_msg = _(
+                        "This server has no reports channel set up. Please contact a server admin."
                     )
                 else:
-                    await author.send(
-                        _("There was an error sending your report, please contact a server admin.")
+                    err_msg = _(
+                        "There was an error sending your report, please contact a server admin."
                     )
+                if ctx.interaction is not None and not ctx.interaction.response.is_done():
+                    await ctx.send(err_msg, ephemeral=True)
+                else:
+                    await author.send(err_msg)
             else:
-                await author.send(_("Your report was submitted. (Ticket #{})").format(val))
+                ok_msg = _("Your report was submitted. (Ticket #{})").format(val)
+                if ctx.interaction is not None and not ctx.interaction.response.is_done():
+                    await ctx.send(ok_msg, ephemeral=True)
+                await author.send(ok_msg)
                 self.antispam[guild.id][author.id].stamp()
 
     @report.after_invoke
@@ -328,12 +336,10 @@ class Reports(commands.Cog):
         """
         if ctx.author.id in self.user_cache:
             self.user_cache.remove(ctx.author.id)
-        if ctx.guild and ctx.invoked_subcommand is None:
+        if ctx.guild and ctx.invoked_subcommand is None and ctx.interaction is None:
             if ctx.bot_permissions.manage_messages:
-                try:
+                with contextlib.suppress(discord.NotFound):
                     await ctx.message.delete()
-                except discord.NotFound:
-                    pass
 
     @commands.Cog.listener()
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):

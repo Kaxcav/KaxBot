@@ -26,6 +26,7 @@ from kaxbot.core.i18n import (
 from .utils.chat_formatting import humanize_list, inline
 
 import logging
+import os
 import traceback
 from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Tuple, Union, Optional, Sequence
@@ -179,6 +180,12 @@ class KaxTree(CommandTree):
         for them to be usable.
         """
         enabled_commands = await self.client.list_enabled_app_commands()
+        auto_enable_slash = os.environ.get("KAXBOT_AUTO_ENABLE_SLASH", "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        )
 
         to_add_commands = set()
         to_add_context = set()
@@ -189,6 +196,8 @@ class KaxTree(CommandTree):
         for command in enabled_commands["slash"]:
             if command in self._disabled_global_commands:
                 to_add_commands.add(command)
+        if auto_enable_slash:
+            to_add_commands.update(self._disabled_global_commands.keys())
 
         # Add context
         for command in enabled_commands["message"]:
@@ -212,8 +221,10 @@ class KaxTree(CommandTree):
 
         # Remove commands
         for command, command_obj in self._global_commands.items():
-            if command not in enabled_commands["slash"] and not command_obj.extras.get(
-                "kax_force_enable", False
+            if (
+                not auto_enable_slash
+                and command not in enabled_commands["slash"]
+                and not command_obj.extras.get("kax_force_enable", False)
             ):
                 to_remove_commands.add((command, discord.AppCommandType.chat_input))
 

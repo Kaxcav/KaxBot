@@ -134,11 +134,10 @@ requirements/           # compiled pip lockfiles (`base.txt`, `extra-*.txt`) and
   `red_commons`), `Red-Lavalink` (imported as `lavalink`), and `redbot-update`
   (imported as `redbot_update`) are the canonical upstream project names of
   external libraries this project depends on (`requirements/base.in`,
-  `requirements/base.txt`), and `Cog-Creators/Lavalink-Jars` in
+  `requirements/base.txt`), while `Kaxcav/Lavalink-Jars` in
   `kaxbot/cogs/audio/manager.py` (overridable via `KAXBOT_LAVALINK_JAR_URL`)
-  hosts the `+red.N` `Lavalink.jar` builds paired with `Red-Lavalink`. They are
-  third-party upstream identifiers and are intentionally kept as-is — do not
-  rename them.
+  hosts the sovereign `+red.N` `Lavalink.jar` builds paired with `Red-Lavalink`.
+  Keep those third-party PyPI package names intact.
 
 ## Development conventions
 

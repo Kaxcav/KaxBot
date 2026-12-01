@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import collections.abc
+import contextlib
 import importlib.metadata
 import json
 import logging
@@ -82,6 +83,9 @@ _SIMPLE_API_URL = os.getenv("KAXBOT_SIMPLE_API_URL") or "https://pypi.org/simple
 # starting a server with `python -m http.server` and starting KaxBot with the following env vars:
 # KAXBOT_SIMPLE_API_URL=http://localhost:8000 _KAXBOT_SIMPLE_API_ENDPOINT_PATH=KaxBot.json
 _SIMPLE_API_ENDPOINT_PATH = os.getenv("_KAXBOT_SIMPLE_API_ENDPOINT_PATH") or "KaxBot"
+_GITHUB_RELEASES_API_URL = (
+    os.getenv("KAXBOT_RELEASES_API_URL") or "https://api.github.com/repos/Kaxcav/KaxBot/releases"
+)
 
 PRIVILEGED_INTENTS = {
     "presences": "Guild Presences",
@@ -165,11 +169,11 @@ async def fuzzy_command_search(
     if customcom_cog is not None:
         cmd_obj = customcom_cog.commandobj
 
-        try:
+        found_cc = False
+        with contextlib.suppress(Exception):
             await cmd_obj.get(ctx.message, term)
-        except:
-            pass
-        else:
+            found_cc = True
+        if found_cc:
             return None
 
     if commands is None:
@@ -419,7 +423,7 @@ class AvailableVersion:
     def __init__(self, version: Version, files: Dict[str, ReleaseFile]) -> None:
         self.version = version
         self.files = files
-        required_pythons = {f.get("requires-python") or "" for f in files.values()}
+        required_pythons = {f.get("requires-python") or "" for f in files.values()} or {""}
         if len(required_pythons) > 1:
             raise ValueError("found multiple files with different Requires-Python values")
         self.requires_python = SpecifierSet(required_pythons.pop())
@@ -479,11 +483,75 @@ class AvailableVersion:
         return NotImplemented
 
 
+async def _fetch_github_kaxbot_versions(*, include_prereleases: bool) -> List[AvailableVersion]:
+    releases_url = os.getenv("KAXBOT_RELEASES_API_URL") or _GITHUB_RELEASES_API_URL
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": f"KaxBot/{__version__}",
+    }
+    async with aiohttp.ClientSession() as session:
+        async with session.get(releases_url, headers=headers) as resp:
+            if resp.status == 404:
+                return [AvailableVersion(Version(__version__), {})]
+            resp.raise_for_status()
+            payload = await resp.json()
+
+    if isinstance(payload, dict):
+        releases = [payload]
+    elif isinstance(payload, list):
+        releases = payload
+    else:
+        raise ValueError("got unexpected response from GitHub Releases API")
+
+    available_versions: List[AvailableVersion] = []
+    seen_versions = set()
+    for rel in releases:
+        if not isinstance(rel, dict) or rel.get("draft"):
+            continue
+        raw_tag = str(rel.get("tag_name") or "").strip()
+        if not raw_tag:
+            continue
+        normalized_tag = raw_tag[1:] if raw_tag.startswith(("v", "V")) else raw_tag
+        try:
+            version = Version(normalized_tag)
+        except Exception:
+            continue
+        is_pre = bool(rel.get("prerelease")) or version.is_prerelease
+        if is_pre and not include_prereleases:
+            continue
+        if version in seen_versions:
+            continue
+        seen_versions.add(version)
+        version_files: Dict[str, ReleaseFile] = {}
+        for asset in rel.get("assets") or []:
+            if not isinstance(asset, dict):
+                continue
+            fname = asset.get("name")
+            dl_url = asset.get("browser_download_url")
+            if fname and dl_url:
+                version_files[str(fname)] = {
+                    "filename": str(fname),
+                    "url": str(dl_url),
+                    "hashes": {},
+                    "requires-python": None,
+                    "yanked": False,
+                    "size": int(asset.get("size") or 0),
+                }
+        available_versions.append(AvailableVersion(version, version_files))
+
+    if not available_versions:
+        return [AvailableVersion(Version(__version__), {})]
+
+    available_versions.sort(reverse=True)
+    return available_versions
+
+
 async def fetch_available_kaxbot_versions(
     *, include_prereleases: Optional[bool] = None
 ) -> List[AvailableVersion]:
     """
-    Fetch information about KaxBot releases available on PyPI,
+    Fetch information about KaxBot releases available on GitHub Releases
+    (or a custom PEP 691 Simple API index when ``KAXBOT_SIMPLE_API_URL`` is set),
     sorted by version (latest first).
 
     Parameters
@@ -496,23 +564,28 @@ async def fetch_available_kaxbot_versions(
     Raises
     ------
     aiohttp.ClientError
-        An error occurred during request to PyPI.
+        An error occurred during request to the release index.
     TimeoutError
-        The request to PyPI timed out.
+        The request to the release index timed out.
     ValueError
         Some part of the response was considered invalid.
         This includes issues such as incorrect response content type,
         invalid version strings, inability to find files for a release,
         and mismatching Requires-Python values.
     KeyError
-        The PyPI metadata is missing some of the required information.
+        The release metadata is missing some of the required information.
     """
     if include_prereleases is None:
         include_prereleases = Version(__version__).is_prerelease
+    custom_simple_url = os.getenv("KAXBOT_SIMPLE_API_URL")
+    if not custom_simple_url:
+        return await _fetch_github_kaxbot_versions(include_prereleases=include_prereleases)
+
+    endpoint_path = os.getenv("_KAXBOT_SIMPLE_API_ENDPOINT_PATH") or _SIMPLE_API_ENDPOINT_PATH
     expected_content_type = "application/vnd.pypi.simple.v1+json"
     async with aiohttp.ClientSession() as session:
         async with session.get(
-            yarl.URL(_SIMPLE_API_URL) / _SIMPLE_API_ENDPOINT_PATH,
+            yarl.URL(custom_simple_url) / endpoint_path,
             headers={"Accept": expected_content_type},
         ) as resp:
             data = await resp.json()

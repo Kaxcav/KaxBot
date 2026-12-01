@@ -8,6 +8,13 @@ fi
 
 instance="${KAXBOT_INSTANCE:-kaxbot}"
 data_path="${KAXBOT_DATA_PATH:-/data}"
+if [ -n "${KAXBOT_STORAGE_TYPE:-}" ]; then
+    backend="$KAXBOT_STORAGE_TYPE"
+elif [ -n "${DATABASE_URL:-}" ] || [ -n "${POSTGRES_URL:-}" ] || [ -n "${PGHOST:-}" ]; then
+    backend="postgres"
+else
+    backend="json"
+fi
 
 mkdir -p "$data_path"
 
@@ -16,7 +23,7 @@ mkdir -p "$data_path"
 kaxbot-setup --no-prompt \
     --instance-name "$instance" \
     --data-path "$data_path" \
-    --backend json \
+    --backend "$backend" \
     --overwrite-existing-instance
 
 set -- "$instance" --no-prompt --prefix "${KAXBOT_PREFIX:-!}" "$@"

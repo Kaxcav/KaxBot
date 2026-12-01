@@ -10,15 +10,15 @@ from kaxbot.cogs.audio.manager import ServerManager
 _AUDIO_GUIDE = Path(__file__).resolve().parents[4] / "docs" / "cog_guides" / "audio.rst"
 
 
-def test_default_lavalink_download_url_points_to_upstream_release(monkeypatch):
-    """@REQ-AUDIO-001: Default JAR URL must target Cog-Creators/Lavalink-Jars for JAR_VERSION."""
+def test_default_lavalink_download_url_points_to_sovereign_release(monkeypatch):
+    """@REQ-AUDIO-001: Default JAR URL must target Kaxcav/Lavalink-Jars for JAR_VERSION."""
     monkeypatch.delenv("KAXBOT_LAVALINK_JAR_URL", raising=False)
     expected = (
-        "https://github.com/Cog-Creators/Lavalink-Jars/releases/download/"
+        "https://github.com/Kaxcav/Lavalink-Jars/releases/download/"
         f"{version_pins.JAR_VERSION}/Lavalink.jar"
     )
     assert ServerManager.LAVALINK_DOWNLOAD_URL == expected
-    assert "KAXCAV/Lavalink-Jars" not in ServerManager.LAVALINK_DOWNLOAD_URL
+    assert "Cog-Creators/Lavalink-Jars" not in ServerManager.LAVALINK_DOWNLOAD_URL
 
     manager = ServerManager(MagicMock(), MagicMock())
     assert manager.lavalink_download_url == expected
@@ -72,8 +72,8 @@ async def test_download_jar_requests_resolved_url(monkeypatch):
     assert captured_urls == [custom_url]
 
 
-def test_audio_docs_reference_upstream_lavalink_jars():
-    """@REQ-AUDIO-001: Audio docs must not point users to non-existent KAXCAV/Lavalink-Jars."""
+def test_audio_docs_reference_sovereign_lavalink_jars():
+    """@REQ-AUDIO-001: Audio docs must point users to Kaxcav/Lavalink-Jars."""
     guide_text = _AUDIO_GUIDE.read_text(encoding="utf-8")
-    assert "KAXCAV/Lavalink-Jars" not in guide_text
-    assert "Cog-Creators/Lavalink-Jars" in guide_text
+    assert "Cog-Creators/Lavalink-Jars" not in guide_text
+    assert "Kaxcav/Lavalink-Jars" in guide_text

@@ -2,6 +2,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import inspect
+import json
 import logging
 import os
 import platform
@@ -22,6 +23,7 @@ from typing import (
     Dict,
     NoReturn,
     Set,
+    Tuple,
     TypeVar,
     Callable,
     Awaitable,
@@ -78,6 +80,69 @@ _T = TypeVar("_T")
 CUSTOM_GROUPS = "CUSTOM_GROUPS"
 COMMAND_SCOPE = "COMMAND"
 SHARED_API_TOKENS = "SHARED_API_TOKENS"
+
+_ENV_API_TOKEN_ALIASES: Tuple[Tuple[str, str, str], ...] = (
+    ("SPOTIFY_CLIENT_ID", "spotify", "client_id"),
+    ("SPOTIFY_CLIENT_SECRET", "spotify", "client_secret"),
+    ("YOUTUBE_API_KEY", "youtube", "api_key"),
+    ("AUDIODB_API_KEY", "audiodb", "api_key"),
+    ("TWITCH_CLIENT_ID", "twitch", "client_id"),
+    ("TWITCH_CLIENT_SECRET", "twitch", "client_secret"),
+    ("KICK_CLIENT_ID", "kick", "client_id"),
+    ("KICK_CLIENT_SECRET", "kick", "client_secret"),
+    ("IMGUR_CLIENT_ID", "imgur", "client_id"),
+    ("GIPHY_API_KEY", "GIPHY", "api_key"),
+)
+
+
+def _normalize_api_service_name(raw_service: str) -> str:
+    lowered = raw_service.strip().lower()
+    if lowered == "giphy":
+        return "GIPHY"
+    return lowered
+
+
+def _collect_env_api_tokens() -> Dict[str, Dict[str, str]]:
+    collected: Dict[str, Dict[str, str]] = {}
+
+    raw_json = os.environ.get("KAXBOT_API_TOKENS_JSON", "").strip()
+    if raw_json:
+        try:
+            parsed = json.loads(raw_json)
+            if isinstance(parsed, dict):
+                for svc, tokens in parsed.items():
+                    if isinstance(svc, str) and isinstance(tokens, dict):
+                        norm_svc = _normalize_api_service_name(svc)
+                        svc_map = collected.setdefault(norm_svc, {})
+                        for k, v in tokens.items():
+                            if isinstance(k, str) and isinstance(v, str) and v.strip():
+                                svc_map[k.strip().lower()] = v.strip()
+        except ValueError:
+            log.warning("Ignoring malformed KAXBOT_API_TOKENS_JSON environment variable.")
+
+    for env_name, svc_name, token_key in _ENV_API_TOKEN_ALIASES:
+        val = os.environ.get(env_name, "").strip()
+        if val:
+            collected.setdefault(svc_name, {})[token_key] = val
+
+    prefix = "KAXBOT_API_"
+    for env_name, raw_val in os.environ.items():
+        if not env_name.startswith(prefix) or env_name == "KAXBOT_API_TOKENS_JSON":
+            continue
+        val = raw_val.strip()
+        if not val:
+            continue
+        remainder = env_name[len(prefix) :]
+        if "__" not in remainder:
+            continue
+        raw_svc, raw_key = remainder.split("__", 1)
+        if not raw_svc or not raw_key:
+            continue
+        norm_svc = _normalize_api_service_name(raw_svc)
+        collected.setdefault(norm_svc, {})[raw_key.strip().lower()] = val
+
+    return collected
+
 
 _DEFAULT_DESCRIPTION = "KaxBot"
 
@@ -239,7 +304,6 @@ class KaxBot(
         self.rpc_port = cli_flags.rpc_port
         self._last_exception = None
 
-        # TODO: add cache for embed settings
         self._prefix_cache = PrefixManager(self._config, cli_flags)
         self._disabled_cog_cache = DisabledCogCache(self._config)
         self._ignored_cache = IgnoreManager(self._config)
@@ -1341,12 +1405,12 @@ class KaxBot(
                 except Exception:
                     log.exception("Failed to add cog path: %s", path)
 
+        await self._hydrate_env_api_tokens()
+
         if packages:
             # Load permissions first, for security reasons
-            try:
+            with contextlib.suppress(KeyError):
                 packages.move_to_end("permissions", last=False)
-            except KeyError:
-                pass
 
             to_remove = []
             log.info("Loading packages...")
@@ -1582,25 +1646,21 @@ class KaxBot(
 
     async def is_admin(self, member: discord.Member) -> bool:
         """Checks if a member is an admin of their guild."""
-        try:
+        with contextlib.suppress(AttributeError):  # someone passed a webhook to this
             for snowflake in await self._config.guild(member.guild).admin_role():
                 if member.get_role(snowflake):
                     return True
-        except AttributeError:  # someone passed a webhook to this
-            pass
         return False
 
     async def is_mod(self, member: discord.Member) -> bool:
         """Checks if a member is a mod or admin of their guild."""
-        try:
+        with contextlib.suppress(AttributeError):  # someone passed a webhook to this
             for snowflake in await self._config.guild(member.guild).admin_role():
                 if member.get_role(snowflake):
                     return True
             for snowflake in await self._config.guild(member.guild).mod_role():
                 if member.get_role(snowflake):
                     return True
-        except AttributeError:  # someone passed a webhook to this
-            pass
         return False
 
     async def get_admin_roles(self, guild: discord.Guild) -> List[discord.Role]:
@@ -1664,10 +1724,39 @@ class KaxBot(
             If ``service_name`` is `None`, this method will return
             a mapping with mappings for all services.
         """
+        env_tokens = _collect_env_api_tokens()
         if service_name is None:
-            return await self._config.custom(SHARED_API_TOKENS).all()
+            stored_all = await self._config.custom(SHARED_API_TOKENS).all()
+            merged_all: Dict[str, Dict[str, str]] = {
+                svc: dict(tokens) for svc, tokens in env_tokens.items()
+            }
+            for svc, tokens in stored_all.items():
+                if isinstance(tokens, dict):
+                    merged_all.setdefault(svc, {}).update(tokens)
+            return merged_all
         else:
-            return await self._config.custom(SHARED_API_TOKENS, service_name).all()
+            stored = await self._config.custom(SHARED_API_TOKENS, service_name).all()
+            norm_svc = _normalize_api_service_name(service_name)
+            fallback = env_tokens.get(service_name) or env_tokens.get(norm_svc) or {}
+            merged = dict(fallback)
+            if isinstance(stored, dict):
+                merged.update(stored)
+            return merged
+
+    async def _hydrate_env_api_tokens(self) -> None:
+        """Persist missing shared API tokens from environment variables without overwriting `[p]set api`."""
+        env_tokens = _collect_env_api_tokens()
+        if not env_tokens:
+            return
+        for service_name, tokens in env_tokens.items():
+            updated = False
+            async with self._config.custom(SHARED_API_TOKENS, service_name).all() as group:
+                for key, val in tokens.items():
+                    if not group.get(key):
+                        group[key] = val
+                        updated = True
+            if updated:
+                self.dispatch("kax_api_tokens_update", service_name, MappingProxyType(group))
 
     async def set_shared_api_tokens(self, service_name: str, **tokens: str):
         """
@@ -1838,11 +1927,8 @@ class KaxBot(
             return
 
         for cls in inspect.getmro(cog.__class__):
-            try:
-                hook = getattr(cog, f"_{cls.__name__}__permissions_hook")
-            except AttributeError:
-                pass
-            else:
+            hook = getattr(cog, f"_{cls.__name__}__permissions_hook", None)
+            if hook is not None:
                 self.remove_permissions_hook(hook)
 
         await super().remove_cog(cogname, guild=guild, guilds=guilds)
@@ -2029,11 +2115,9 @@ class KaxBot(
             if author.bot:
                 return True
             ids_to_check = set()
-            try:
-                ids_to_check = {r.id for r in author.roles}
-            except AttributeError:
+            with contextlib.suppress(AttributeError):
                 # cheaper than isinstance(author, discord.User)
-                pass
+                ids_to_check = {r.id for r in author.roles}
             ids_to_check.add(author.id)
 
         immune_ids = await self._config.guild(guild).autoimmune_ids()
@@ -2107,11 +2191,8 @@ class KaxBot(
 
         try:
             for cls in inspect.getmro(cog.__class__):
-                try:
-                    hook = getattr(cog, f"_{cls.__name__}__permissions_hook")
-                except AttributeError:
-                    pass
-                else:
+                hook = getattr(cog, f"_{cls.__name__}__permissions_hook", None)
+                if hook is not None:
                     self.add_permissions_hook(hook)
                     added_hooks.append(hook)
 
@@ -2385,11 +2466,9 @@ class KaxBot(
         if self._login_attempted:
             await super().close()
         await _drivers.get_driver_class().teardown()
-        try:
+        with contextlib.suppress(AttributeError):
             if self.rpc_enabled:
                 await self.rpc.close()
-        except AttributeError:
-            pass
 
     async def shutdown(self, *, restart: bool = False):
         """Gracefully quit KaxBot.

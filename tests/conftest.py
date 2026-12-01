@@ -32,5 +32,14 @@ async def _setup_driver():
     data_manager.storage_details = lambda: storage_details
     driver_cls = _drivers.get_driver_class(backend_type)
     await driver_cls.initialize(**storage_details)
-    yield
-    await driver_cls.teardown()
+    real_teardown = driver_cls.teardown
+
+    async def _noop_teardown() -> None:
+        return None
+
+    driver_cls.teardown = _noop_teardown
+    try:
+        yield
+    finally:
+        driver_cls.teardown = real_teardown
+        await real_teardown()

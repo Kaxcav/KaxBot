@@ -25,7 +25,7 @@ class ModLog(commands.Cog):
         """Nothing to delete"""
         return
 
-    @commands.command()
+    @commands.hybrid_command()
     @commands.guild_only()
     async def case(self, ctx: commands.Context, number: int):
         """Show the specified case."""
@@ -119,9 +119,9 @@ class ModLog(commands.Cog):
                 rendered_cases.append(page)
         await menu(ctx, rendered_cases)
 
-    @commands.command()
+    @commands.hybrid_command()
     @commands.guild_only()
-    async def reason(self, ctx: commands.Context, case: Optional[int], *, reason: str):
+    async def reason(self, ctx: commands.Context, case: Optional[int] = None, *, reason: str):
         """Specify a reason for a modlog case.
 
         Please note that you can only edit cases you are

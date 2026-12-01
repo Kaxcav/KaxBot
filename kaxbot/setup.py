@@ -254,7 +254,7 @@ def basic_setup(
 
     default_dirs["STORAGE_TYPE"] = storage_type.value
     driver_cls = get_driver_class(storage_type)
-    default_dirs["STORAGE_DETAILS"] = driver_cls.get_config_details()
+    default_dirs["STORAGE_DETAILS"] = driver_cls.get_config_details() if interactive else {}
 
     save_config(name, default_dirs)
 

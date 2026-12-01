@@ -2,7 +2,7 @@ import datetime
 import time
 from enum import Enum
 from random import randint, choice
-from typing import Final
+from typing import Final, Optional
 import urllib.parse
 import aiohttp
 import discord
@@ -98,8 +98,8 @@ class General(commands.Cog):
         else:
             await ctx.send(choice(choices))
 
-    @commands.command()
-    async def roll(self, ctx, number: int = 100):
+    @commands.hybrid_command()
+    async def roll(self, ctx: commands.Context, number: int = 100):
         """Roll a random number.
 
         The result will be between 1 and `<number>`.
@@ -123,8 +123,8 @@ class General(commands.Cog):
                 )
             )
 
-    @commands.command()
-    async def flip(self, ctx, user: discord.Member = None):
+    @commands.hybrid_command()
+    async def flip(self, ctx: commands.Context, user: Optional[discord.Member] = None):
         """Flip a coin... or a user.
 
         Defaults to a coin.
@@ -202,8 +202,8 @@ class General(commands.Cog):
         else:
             await ctx.send(_("That doesn't look like a question."))
 
-    @commands.command(aliases=["sw"])
-    async def stopwatch(self, ctx):
+    @commands.hybrid_command(aliases=["sw"])
+    async def stopwatch(self, ctx: commands.Context):
         """Start or stop the stopwatch."""
         author = ctx.author
         if author.id not in self.stopwatches:
@@ -217,8 +217,8 @@ class General(commands.Cog):
             )
             self.stopwatches.pop(author.id, None)
 
-    @commands.command()
-    async def lmgtfy(self, ctx, *, search_terms: str):
+    @commands.hybrid_command()
+    async def lmgtfy(self, ctx: commands.Context, *, search_terms: str):
         """Create a lmgtfy link."""
         search_terms = escape(urllib.parse.quote_plus(search_terms), mass_mentions=True)
         await ctx.send(f"https://lmgtfy.com/?q={search_terms}&btnK=Google+Search")
@@ -246,10 +246,10 @@ class General(commands.Cog):
             raise RuntimeError
         await ctx.send(msg)
 
-    @commands.command()
+    @commands.hybrid_command()
     @commands.guild_only()
     @commands.bot_has_permissions(embed_links=True)
-    async def serverinfo(self, ctx, details: bool = False):
+    async def serverinfo(self, ctx: commands.Context, details: bool = False):
         """
         Show server information.
 
@@ -468,8 +468,8 @@ class General(commands.Cog):
 
         await ctx.send(embed=data)
 
-    @commands.command()
-    async def urban(self, ctx, *, word):
+    @commands.hybrid_command()
+    async def urban(self, ctx: commands.Context, *, word: str):
         """Search the Urban Dictionary.
 
         This uses the unofficial Urban Dictionary API.
