@@ -4,7 +4,6 @@ from discord.utils import MISSING
 
 from .app_commands import (
     AppCommand,
-    AppCommandError,
     BotMissingPermissions,
     CheckFailure,
     Command,
@@ -19,6 +18,7 @@ from .app_commands import (
     TransformerError,
     UserFeedbackCheckFailure,
 )
+from .app_commands import AppCommandError  # noqa: F401
 from kaxbot.core.i18n import (
     Translator,
     set_contextual_locales_from_guild,

@@ -35,7 +35,7 @@ from .spotify import SpotifyWrapper
 from .youtube import YouTubeWrapper
 
 if TYPE_CHECKING:
-    from .. import Audio
+    from .. import Audio  # noqa: F401
 
 _ = Translator("Audio", Path(__file__))
 log = getLogger("kaxbot.cogs.Audio.api.AudioAPIInterface")

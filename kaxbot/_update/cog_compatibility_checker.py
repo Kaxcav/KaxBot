@@ -4,9 +4,8 @@ import functools
 import itertools
 import os
 import sys
-from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, Iterator, Mapping, Optional, Tuple
 
-import rich
 from packaging.version import Version
 from rich.text import Text
 from typing_extensions import Self

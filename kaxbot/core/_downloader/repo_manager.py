@@ -28,7 +28,7 @@ from typing import (
 )
 
 import discord
-from kaxbot.core import data_manager, commands, Config
+from kaxbot.core import data_manager, Config
 from kaxbot.core.utils._internal_utils import safe_delete
 from kaxbot.core.i18n import Translator
 

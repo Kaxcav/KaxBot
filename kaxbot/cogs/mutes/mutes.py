@@ -292,7 +292,7 @@ class Mutes(VoiceMutes, commands.Cog, metaclass=CompositeMetaClass):
 
             if task.done():
                 try:
-                    r = task.result()
+                    task.result()
                 except Exception as exc:
                     log.error("An unexpected error occurred in the unmute task", exc_info=exc)
                 self._unmute_tasks.pop(task_id, None)

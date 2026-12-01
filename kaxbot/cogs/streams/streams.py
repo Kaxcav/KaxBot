@@ -1,4 +1,3 @@
-from operator import is_
 import discord
 from kaxbot.core.utils.chat_formatting import humanize_list
 from kaxbot.core.bot import KaxBot

@@ -1,6 +1,5 @@
 import asyncio
 import contextlib
-from datetime import timezone
 from collections import namedtuple
 from copy import copy
 from typing import Union, Literal
@@ -17,8 +16,7 @@ from kaxbot.core import Config, commands, modlog
 from kaxbot.core.bot import KaxBot
 from kaxbot.core.commands import UserInputOptional, RawUserIdConverter
 from kaxbot.core.i18n import Translator, cog_i18n
-from kaxbot.core.utils import AsyncIter
-from kaxbot.core.utils.chat_formatting import box, pagify, warning
+from kaxbot.core.utils.chat_formatting import box, pagify
 from kaxbot.core.utils.views import ConfirmView
 from kaxbot.core.utils.menus import menu
 
@@ -79,12 +77,12 @@ class Warnings(commands.Cog):
                 if not c % 100:
                     await asyncio.sleep(0)
 
-                for warn_id, warning in user_warns.get("warnings", {}).items():
+                for warn_id, warn_data in user_warns.get("warnings", {}).items():
                     c += 1
                     if not c % 100:
                         await asyncio.sleep(0)
 
-                    if warning.get("mod", 0) == user_id:
+                    if warn_data.get("mod", 0) == user_id:
                         grp = self.config.member_from_ids(guild_id, remaining_user)
                         await grp.set_raw("warnings", warn_id, "mod", value=0xDE1)
 

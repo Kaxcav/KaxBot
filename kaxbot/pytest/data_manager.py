@@ -13,7 +13,7 @@ def cleanup_datamanager():
 @pytest.fixture()
 def data_mgr_config(tmpdir):
     default = data_manager.basic_config_default.copy()
-    default["BASE_DIR"] = str(tmpdir)
+    default["DATA_PATH"] = str(tmpdir)
     return default
 
 

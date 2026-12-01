@@ -6,7 +6,6 @@ from kaxbot.pytest.cog_manager import *
 from kaxbot.core import _cog_manager
 
 
-@pytest.mark.skip
 async def test_ensure_cogs_in_paths(cog_mgr, default_dir):
     cogs_dir = default_dir / "kaxbot" / "cogs"
     assert cogs_dir in await cog_mgr.paths()

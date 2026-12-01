@@ -2,7 +2,6 @@ import textwrap
 from typing import Any
 
 import pytest
-import yaml
 from schema import And, Optional, SchemaError
 
 from kaxbot.cogs.trivia.schema import (

@@ -8,17 +8,12 @@ import logging
 import io
 import random
 import markdown
-import os
 import re
 import sys
-import platform
-import psutil
-import getpass
-import pip
 import traceback
 from pathlib import Path
 from collections import defaultdict
-from kaxbot.core import app_commands, data_manager
+from kaxbot.core import app_commands
 from kaxbot.core.utils.menus import menu
 from kaxbot.core.utils.views import SetApiView
 from kaxbot.core.commands import GuildConverter, RawUserIdConverter
@@ -26,20 +21,17 @@ from string import ascii_letters, digits
 from typing import (
     TYPE_CHECKING,
     Union,
-    Tuple,
     List,
     Optional,
     Iterable,
     Sequence,
     Dict,
-    Set,
     Literal,
 )
 
 import aiohttp
 import discord
 from packaging.version import Version
-from kaxbot.core.data_manager import storage_type
 
 from . import (
     __version__,
@@ -58,7 +50,6 @@ from .utils._internal_utils import fetch_latest_version
 from .utils.predicates import MessagePredicate
 from .utils.chat_formatting import (
     box,
-    escape,
     humanize_list,
     humanize_number,
     humanize_timedelta,
@@ -68,7 +59,6 @@ from .utils.chat_formatting import (
 )
 from .commands import CommandConverter, CogConverter
 from .commands.requires import PrivilegeLevel
-from .commands.help import HelpMenuSetting
 
 _entities = {
     "*": "&midast;",
@@ -2843,7 +2833,7 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
         )
         try:
             pred = MessagePredicate.yes_or_no(ctx, user=ctx.author)
-            msg = await ctx.bot.wait_for("message", check=pred, timeout=30)
+            await ctx.bot.wait_for("message", check=pred, timeout=30)
         except asyncio.TimeoutError:
             await ctx.send(_("You took too long to respond."))
             return
@@ -5105,7 +5095,6 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
         **Arguments:**
         - `<users_or_roles...>` - The users or roles to remove from the local allowlist.
         """
-        names = [getattr(u_or_r, "name", u_or_r) for u_or_r in users_or_roles]
         uids = {getattr(u_or_r, "id", u_or_r) for u_or_r in users_or_roles}
         if not (ctx.guild.owner == ctx.author or await self.bot.is_owner(ctx.author)):
             current_whitelist = await self.bot.get_whitelist(ctx.guild)
@@ -5169,7 +5158,6 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
         **Arguments:**
         - `<users_or_roles...>` - The users or roles to remove from the local allowlist.
         """
-        names = [getattr(u_or_r, "name", u_or_r) for u_or_r in users_or_roles]
         uids = {getattr(u_or_r, "id", u_or_r) for u_or_r in users_or_roles}
         if not (ctx.guild.owner == ctx.author or await self.bot.is_owner(ctx.author)):
             current_whitelist = await self.bot.get_whitelist(ctx.guild)

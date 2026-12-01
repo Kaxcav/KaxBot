@@ -18,7 +18,7 @@ from kaxbot.core.i18n import Translator
 from ..audio_dataclasses import Query
 
 if TYPE_CHECKING:
-    from .. import Audio
+    from .. import Audio  # noqa: F401
 
 _API_URL = "https://api.kaxbot.app/"
 _ = Translator("Audio", Path(__file__))

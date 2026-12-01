@@ -15,11 +15,12 @@ def test_no_basic(cog_instance):
         data_manager.cog_data_path(cog_instance)
 
 
-@pytest.mark.skip
-def test_core_path(data_mgr_config, tmpdir):
+def test_core_path(data_mgr_config, tmpdir, monkeypatch):
     conf_path = tmpdir.join("config.json")
-    conf_path.write(json.dumps(data_mgr_config))
+    conf_path.write(json.dumps({"test_instance": data_mgr_config}))
+    monkeypatch.setattr(data_manager, "config_file", Path(str(conf_path)))
+    monkeypatch.setattr(data_manager, "_instance_name", None)
 
-    data_manager.load_basic_configuration(Path(str(conf_path)))
+    data_manager.load_basic_configuration("test_instance")
 
-    assert data_manager.core_data_path().parent == Path(data_mgr_config["BASE_DIR"])
+    assert data_manager.core_data_path().parent == Path(data_mgr_config["DATA_PATH"]).resolve()

@@ -8,13 +8,9 @@ from __future__ import annotations
 import inspect
 import io
 import re
-import functools
-import weakref
 from typing import (
     Any,
-    Awaitable,
     Callable,
-    ClassVar,
     Dict,
     List,
     Literal,
@@ -28,7 +24,6 @@ from typing import (
 
 import discord
 from discord.ext.commands import (
-    BadArgument,
     CommandError,
     CheckFailure,
     DisabledCommand,
@@ -40,7 +35,6 @@ from discord.ext.commands import (
     Cog as DPYCog,
     CogMeta as DPYCogMeta,
     Group as DPYGroup,
-    Greedy,
 )
 
 from .requires import PermState, PrivilegeLevel, Requires, PermStateAllowedStates

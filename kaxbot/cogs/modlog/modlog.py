@@ -7,9 +7,8 @@ import discord
 from kaxbot.core import commands, modlog
 from kaxbot.core.bot import KaxBot
 from kaxbot.core.i18n import Translator, cog_i18n
-from kaxbot.core.utils.chat_formatting import bold, box, pagify
+from kaxbot.core.utils.chat_formatting import bold, pagify
 from kaxbot.core.utils.menus import menu
-from kaxbot.core.utils.predicates import MessagePredicate
 
 _ = Translator("ModLog", __file__)
 

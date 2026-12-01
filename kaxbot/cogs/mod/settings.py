@@ -492,7 +492,7 @@ class ModSettings(MixinMeta):
         ctx: commands.Context,
         *,
         duration: commands.TimedeltaConverter(
-            minimum=timedelta(seconds=1), default_unit="seconds"
+            minimum=timedelta(seconds=1), default_unit="seconds"  # noqa: F821
         ),
     ):
         """Set the default time to be used when a user is tempbanned.

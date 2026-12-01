@@ -12,8 +12,6 @@ from typing import (
     Generator,
     MutableMapping,
     Optional,
-    Tuple,
-    Type,
     TypeVar,
     Union,
 )

@@ -1,0 +1,15 @@
+[flake8]
+max-line-length = 99
+extend-ignore = E203
+exclude = .venv,.git,build,dist,kaxbot/vendored,docs
+per-file-ignores =
+    kaxbot/pytest/__init__.py: F401, F403
+    tests/core/test_cog_manager.py: F401, F403
+    tests/core/test_data_manager.py: F401, F403
+    tests/core/test_rpc.py: F401, F403
+    tests/core/_downloader/test_git.py: F401, F811
+    tests/core/_downloader/test_downloader.py: F403, F405
+    tests/core/_downloader/test_installable.py: F403, F405
+    tests/cogs/test_economy.py: F401, F403
+    tests/cogs/test_mod.py: F401, F403
+    tests/cogs/test_alias.py: F401, F403

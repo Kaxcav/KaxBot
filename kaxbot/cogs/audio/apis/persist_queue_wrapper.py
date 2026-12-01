@@ -37,7 +37,7 @@ log = getLogger("kaxbot.cogs.Audio.api.PersistQueueWrapper")
 _ = Translator("Audio", Path(__file__))
 
 if TYPE_CHECKING:
-    from .. import Audio
+    from .. import Audio  # noqa: F401
 
 
 class QueueInterface:

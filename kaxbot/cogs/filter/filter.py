@@ -1,8 +1,7 @@
 import asyncio
 import discord
 import re
-from datetime import timezone
-from typing import Union, Set, Literal, Optional, Iterable, Dict, Any
+from typing import Union, Set, Literal, Optional, Iterable, Any
 
 from kaxbot.core import Config, modlog, commands
 from kaxbot.core.bot import KaxBot

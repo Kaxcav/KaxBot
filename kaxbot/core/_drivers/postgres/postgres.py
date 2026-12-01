@@ -10,7 +10,7 @@ try:
 except ModuleNotFoundError:
     asyncpg = None
 
-from ... import data_manager, errors
+from ... import errors
 from ..base import BaseDriver, IdentifierData, ConfigCategory, MissingExtraRequirements
 from ..log import log
 
@@ -166,7 +166,7 @@ class PostgresDriver(BaseDriver):
     ) -> Union[int, float]:
         try:
             return await self._execute(
-                f"SELECT kax_config.inc($1, $2, $3)",
+                "SELECT kax_config.inc($1, $2, $3)",
                 encode_identifier_data(identifier_data),
                 value,
                 default,

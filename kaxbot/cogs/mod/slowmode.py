@@ -1,5 +1,3 @@
-import discord
-import re
 from .abc import MixinMeta
 from datetime import timedelta
 from kaxbot.core import commands, i18n
@@ -22,7 +20,9 @@ class Slowmode(MixinMeta):
         ctx,
         *,
         interval: commands.TimedeltaConverter(
-            minimum=timedelta(seconds=0), maximum=timedelta(hours=6), default_unit="seconds"
+            minimum=timedelta(seconds=0),
+            maximum=timedelta(hours=6),
+            default_unit="seconds",  # noqa: F821
         ) = timedelta(seconds=0),
     ):
         """Changes thread's or text channel's slowmode setting.
