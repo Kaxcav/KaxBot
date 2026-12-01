@@ -1,6 +1,6 @@
 # 🏛️ Organograma Estrutural Vivo — KaxBot
 
-> **Revisão:** `3` · **Estado Global CMMI:** `PlannedAndLocked` · **Fonte Canônica:** `docs/cmmi/organograma.json`
+> **Revisão:** `9` · **Estado Global CMMI:** `PlannedAndLocked` · **Fonte Canônica:** `docs/cmmi/organograma.json`
 
 ## 1. Plano 1 — Arquitetura do Software (WBS)
 
@@ -33,7 +33,9 @@ flowchart TD
 | `@REQ-KAXBOT-001` | `root-kaxbot` | `domain` | `**` | `PlannedAndLocked` | `green` |
 | `@REQ-CI-001` | `sub-github` | `domain` | `.github/**` | `PlannedAndLocked` | `green` |
 | `@REQ-DOCS-001` | `sub-docs` | `domain` | `docs/**` | `PlannedAndLocked` | `green` |
-| `@REQ-CORE-001` | `sub-kaxbot` | `domain` | `kaxbot/**` | `PlannedAndLocked` | `green` |
+| `@REQ-CORE-001` | `sub-kaxbot` | `domain` | `kaxbot/**` | `RequirementsSpecified` | `green` |
+| `@REQ-PG-001` | `sub-kaxbot` | `domain` | `kaxbot/**` | `RequirementsSpecified` | `green` |
+| `@REQ-AUDIO-001` | `sub-kaxbot` | `domain` | `kaxbot/**` | `RequirementsSpecified` | `green` |
 | `@REQ-DEPS-001` | `sub-requirements` | `ui` | `requirements/**` | `PlannedAndLocked` | `green` |
 | `@REQ-PKG-001` | `sub-root-files` | `domain` | `*` | `PlannedAndLocked` | `green` |
 | `@REQ-SCHEMA-001` | `sub-schema` | `domain` | `schema/**` | `PlannedAndLocked` | `green` |

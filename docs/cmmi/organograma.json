@@ -3,8 +3,8 @@
   "software_id": "kaxbot",
   "software_name": "KaxBot",
   "repo_root_hint": "/home/kaxcav/KaxBot",
-  "revision": 3,
-  "updated_at": "2026-11-30T23:07:05.290229792+00:00",
+  "revision": 9,
+  "updated_at": "2026-12-01T19:42:42.998944691+00:00",
   "architecture_plane": {
     "nodes": [
       {
@@ -100,16 +100,31 @@
         "order": "a2",
         "kind": "Subsystem",
         "label": "kaxbot",
-        "summary": "261 files mapped in kaxbot",
+        "summary": "Core runtime, storage drivers (JSON + PostgreSQL) and 18 built-in cogs",
         "layer": "domain",
         "write_globs": [
           "kaxbot/**"
         ],
         "requirement_ids": [
-          "@REQ-CORE-001"
+          "@REQ-CORE-001",
+          "@REQ-PG-001",
+          "@REQ-AUDIO-001"
         ],
-        "public_symbols": [],
-        "cmmi_state": "PlannedAndLocked",
+        "public_symbols": [
+          "WAITING_FOR_MSGID",
+          "IN_MSGID",
+          "WAITING_FOR_MSGSTR",
+          "IN_MSGSTR",
+          "MSGID",
+          "MSGSTR",
+          "get_locale",
+          "get_regional_format",
+          "set_contextual_locale",
+          "set_contextual_regional_format",
+          "get_locale_from_guild",
+          "get_regional_format_from_guild"
+        ],
+        "cmmi_state": "RequirementsSpecified",
         "health": {
           "slop_count": 0,
           "cycle_count": 0,
@@ -166,7 +181,20 @@
         "requirement_ids": [
           "@REQ-PKG-001"
         ],
-        "public_symbols": [],
+        "public_symbols": [
+          "WAITING_FOR_MSGID",
+          "IN_MSGID",
+          "WAITING_FOR_MSGSTR",
+          "IN_MSGSTR",
+          "MSGID",
+          "MSGSTR",
+          "get_locale",
+          "get_regional_format",
+          "set_contextual_locale",
+          "set_contextual_regional_format",
+          "get_locale_from_guild",
+          "get_regional_format_from_guild"
+        ],
         "cmmi_state": "PlannedAndLocked",
         "health": {
           "slop_count": 0,

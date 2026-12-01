@@ -3,6 +3,7 @@ import asyncio.subprocess  # disables for # https://github.com/PyCQA/pylint/issu
 import contextlib
 import itertools
 import json
+import os
 import pathlib
 import platform
 import re
@@ -108,7 +109,7 @@ LAVALINK_BUILD_TIME_LINE: Final[Pattern] = re.compile(
 
 class ServerManager:
     LAVALINK_DOWNLOAD_URL: Final[str] = (
-        "https://github.com/KAXCAV/Lavalink-Jars/releases/download/"
+        "https://github.com/Cog-Creators/Lavalink-Jars/releases/download/"
         f"{version_pins.JAR_VERSION}/"
         "Lavalink.jar"
     )
@@ -144,6 +145,10 @@ class ServerManager:
         self._args = []
         self._pipe_task = None
         self.plugins: dict[str, str] = {}
+
+    @property
+    def lavalink_download_url(self) -> str:
+        return os.environ.get("KAXBOT_LAVALINK_JAR_URL") or self.LAVALINK_DOWNLOAD_URL
 
     @property
     def lavalink_download_dir(self) -> pathlib.Path:
@@ -273,11 +278,11 @@ class ServerManager:
                     f"The managed Lavalink node requires Java {supported_versions} to run{extras};\n"
                     f"Either install version {latest_version} (or {older_versions})"
                     " and restart the bot or connect to an external Lavalink node"
-                    " (https://kaxbot.readthedocs.io/en/stable/install_guides/index.html)\n"
+                    " (https://kaxbot.readthedocs.io/en/stable/cog_guides/audio.html)\n"
                     f"If you already have Java {supported_versions} installed"
                     " then you will need to specify the executable path,"
                     f" use '[p]llset java' to set the correct Java {supported_versions} executable.",
-                )  # TODO: Replace with Audio docs when they are out
+                )
             )
         java_xms, java_xmx = list((await self._config.java.all()).values())
         match = re.match(r"^(\d+)([MG])$", java_xmx, flags=re.IGNORECASE)
@@ -395,7 +400,7 @@ class ServerManager:
     async def _download_jar(self) -> None:
         log.info("Downloading Lavalink.jar...")
         async with aiohttp.ClientSession(json_serialize=json.dumps) as session:
-            async with session.get(self.LAVALINK_DOWNLOAD_URL) as response:
+            async with session.get(self.lavalink_download_url) as response:
                 if response.status == 404:
                     # A 404 means our LAVALINK_DOWNLOAD_URL is invalid, so likely the jar version
                     # hasn't been published yet
