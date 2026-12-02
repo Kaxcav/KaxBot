@@ -222,7 +222,7 @@ class _StubBot:
 
 @pytest.fixture()
 async def digest(ai, driver, monkeypatch):
-    conf = Config(cog_name="DigestTest", unique_identifier=4242, driver=driver)
+    conf = Config(cog_name="DigestTest", unique_identifier="4242", driver=driver)
     with monkeypatch.context() as m:
         m.setattr(Config, "get_conf", lambda *args, **kwargs: conf)
         cog = Digest(_StubBot())
