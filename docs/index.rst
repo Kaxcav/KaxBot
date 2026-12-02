@@ -36,6 +36,7 @@ Welcome to KaxBot's documentation!
     intents
     cog_guides/admin
     cog_guides/alias
+    cog_guides/assistant
     cog_guides/audio
     cog_guides/cleanup
     cog_guides/cog_manager_ui
