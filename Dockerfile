@@ -13,7 +13,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY . .
-RUN pip install ".[postgres]" \
+RUN pip install ".[postgres,ai]" \
     && install -m 0755 docker/entrypoint.sh /usr/local/bin/kaxbot-entrypoint \
     && rm -rf /app/*
 
