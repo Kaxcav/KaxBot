@@ -42,6 +42,7 @@ Welcome to KaxBot's documentation!
     cog_guides/core
     cog_guides/customcommands
     cog_guides/dev
+    cog_guides/digest
     cog_guides/downloader
     cog_guides/economy
     cog_guides/filter
