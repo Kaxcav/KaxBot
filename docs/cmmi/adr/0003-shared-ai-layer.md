@@ -36,6 +36,14 @@ could not control cost and cogs would duplicate security-sensitive code.
 6. Only per-guild daily token totals are persisted; no prompt or message content
    is stored by the layer.
 
+7. Gemini is a second provider through the official `google-genai` SDK in the
+   same extra. `[p]aiset provider` selects `anthropic`, `gemini` or `auto`
+   (Anthropic when its key exists, else Gemini). Models are stored per provider.
+   Gemini defaults: `default` = `gemini-3.8-flash`, `fast` = `gemini-3.1-flash-lite`.
+   Effort maps to Gemini `thinking_level` (`max` maps to `XHIGH`). Requests and
+   responses keep the Anthropic content-block shape; the Gemini provider
+   translates tool calls, tool results and thought signatures.
+
 ## Consequences
 - New AI features are cog-level work only and inherit quota and safety rules.
 - `typing-extensions` is pinned to 4.15.0 in `requirements/base.txt` because the

@@ -39,6 +39,13 @@ class AISettings(commands.Cog):
                     value=_("yes") if guild_enabled else _("no")
                 )
             )
+        setting = await ai.get_provider_name()
+        active = await ai.get_active_provider_name()
+        lines.append(
+            _("Provider: {active} (setting: {setting})").format(
+                active=active or _("none, no API key"), setting=setting
+            )
+        )
         for tier in ai.TIERS:
             lines.append(
                 _("Model ({tier}): {model}, effort {effort}").format(
@@ -75,23 +82,60 @@ class AISettings(commands.Cog):
         else:
             await ctx.send(_("AI features are now disabled bot-wide."))
 
+    @aiset.command(name="provider")
+    @commands.is_owner()
+    async def aiset_provider(self, ctx: commands.Context, provider: str):
+        """Choose the AI provider: `auto`, `anthropic` or `gemini`.
+
+        `auto` uses Anthropic when its key is set and Gemini otherwise.
+        Keys come from `[p]set api anthropic api_key,<key>` / `[p]set api gemini api_key,<key>`
+        or the `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` environment variables.
+        """
+        provider = provider.lower()
+        try:
+            await ai.set_provider_name(provider)
+        except ValueError:
+            return await ctx.send(_("The provider must be `auto`, `anthropic` or `gemini`."))
+        active = await ai.get_active_provider_name()
+        if active is None:
+            await ctx.send(
+                _("Provider set to {provider}, but no matching API key is configured yet.").format(
+                    provider=inline(provider)
+                )
+            )
+        else:
+            await ctx.send(
+                _("Provider set to {provider}. Requests now go to {active}.").format(
+                    provider=inline(provider), active=inline(active)
+                )
+            )
+
     @aiset.command(name="model")
     @commands.is_owner()
     async def aiset_model(self, ctx: commands.Context, tier: str, model: Optional[str] = None):
         """Set the model for a tier (`default` or `fast`). Omit the model to reset it.
 
+        Models starting with `claude-` are saved for Anthropic and `gemini-` for Gemini.
+        Other names, and resets, apply to the active provider.
+
         **Examples:**
         - `[p]aiset model default claude-opus-5-5`
-        - `[p]aiset model fast claude-haiku-5-5`
+        - `[p]aiset model default gemini-3.1-pro-preview`
         - `[p]aiset model fast`
         """
         tier = tier.lower()
         if tier not in ai.TIERS:
             return await ctx.send(_("The tier must be `default` or `fast`."))
-        await ai.set_model(tier, model)
+        provider = None
+        if model is not None:
+            if model.startswith("claude-"):
+                provider = "anthropic"
+            elif model.startswith("gemini-"):
+                provider = "gemini"
+        await ai.set_model(tier, model, provider)
         await ctx.send(
             _("Model for {tier} is now {model}.").format(
-                tier=inline(tier), model=inline(await ai.get_model(tier))
+                tier=inline(tier), model=inline(await ai.get_model(tier, provider))
             )
         )
 

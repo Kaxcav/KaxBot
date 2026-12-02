@@ -65,7 +65,7 @@ kaxbot/                 # the package (import name: kaxbot)
     _downloader/        # git-backed cog repository manager (`RepoManager`, `Installable`, `info_schemas.py`) backing `cogs/downloader`
     i18n.py             # `.po`/`.pot` catalog translation layer (`Translator`, `cog_i18n`) & Babel locale helpers (`_i18n.py` contextvars)
     bank.py             # shared economy bank API backed by `Config`
-    ai.py               # shared LLM API (Claude via optional `[ai]` extra): budgets, rate limits, output sanitising
+    ai.py               # shared LLM API (Claude or Gemini via optional `[ai]` extra): budgets, rate limits, output sanitising
     _ai_commands.py     # `AISettings` core cog (`[p]aiset`)
     modlog.py           # moderation case-log API backed by `Config`
     _rpc.py             # optional localhost JSON-RPC server (`--rpc` / `--rpc-port`)

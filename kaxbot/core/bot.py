@@ -95,6 +95,8 @@ _ENV_API_TOKEN_ALIASES: Tuple[Tuple[str, str, str], ...] = (
     ("IMGUR_CLIENT_ID", "imgur", "client_id"),
     ("GIPHY_API_KEY", "GIPHY", "api_key"),
     ("ANTHROPIC_API_KEY", "anthropic", "api_key"),
+    ("GOOGLE_API_KEY", "gemini", "api_key"),
+    ("GEMINI_API_KEY", "gemini", "api_key"),
 )
 
 

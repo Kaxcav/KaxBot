@@ -5,17 +5,25 @@ AI
 ==
 
 The AI API gives cogs one shared, rate-limited and budgeted way to call a large
-language model. The default provider is Claude through the official
-``anthropic`` SDK. Install it with the ``ai`` extra:
+language model. Two providers are supported: Claude through the official
+``anthropic`` SDK and Gemini through the official ``google-genai`` SDK. Install
+both with the ``ai`` extra:
 
 .. code-block:: bash
 
     python -m pip install -U "KaxBot[ai]"
 
-Then give the bot an Anthropic API key, either with
-``[p]set api anthropic api_key,<key>`` or with the ``ANTHROPIC_API_KEY``
-environment variable (handy on Railway). ``[p]aiset status`` shows whether AI
-is available, and ``[p]aiset test`` sends one request to check the key.
+Then give the bot an API key for at least one provider:
+
+- Anthropic: ``[p]set api anthropic api_key,<key>`` or ``ANTHROPIC_API_KEY``.
+- Gemini: ``[p]set api gemini api_key,<key>`` or ``GEMINI_API_KEY``
+  (``GOOGLE_API_KEY`` also works).
+
+``[p]aiset provider`` picks ``anthropic``, ``gemini`` or ``auto`` (the default),
+which uses Anthropic when its key is set and Gemini otherwise. Models are saved
+per provider, so switching keeps each provider's settings. ``[p]aiset status``
+shows the active provider, and ``[p]aiset test`` sends one request to check the
+key.
 
 Bot owners pick the model and effort for the ``default`` and ``fast`` tiers
 (``[p]aiset model``, ``[p]aiset effort``), the per-user rate limit
@@ -77,5 +85,6 @@ API Reference
         is_enabled, set_enabled, is_guild_enabled, set_guild_enabled, get_model,
         set_model, get_effort, set_effort, get_guild_budget, set_guild_budget,
         get_rate_limit, set_rate_limit, AIResponse, AIUsage, AIRequest, AIProvider,
-        AnthropicProvider, AIError, AINotConfigured, AIDisabled, AIRateLimited,
+        AnthropicProvider, GeminiProvider, get_provider_name, set_provider_name,
+        get_active_provider_name, AIError, AINotConfigured, AIDisabled, AIRateLimited,
         AIBudgetExceeded, AIRefused, AIProviderError

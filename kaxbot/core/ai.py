@@ -5,12 +5,15 @@ model. It owns provider selection, the API key, per-guild daily token budgets,
 per-user rate limits and output sanitisation, so cogs never import an LLM SDK
 directly and never coordinate with each other to share quota.
 
-The default provider is Anthropic's Claude through the official ``anthropic``
-SDK (``pip install "KaxBot[ai]"``). The API key is read from the shared API
-tokens under service ``anthropic`` / key ``api_key``, which can be set with
-``[p]set api anthropic api_key,<key>`` or hydrated from the
-``ANTHROPIC_API_KEY`` / ``KAXBOT_API_ANTHROPIC__API_KEY`` environment
-variables.
+Two providers ship with the optional ``ai`` extra (``pip install "KaxBot[ai]"``):
+
+- ``anthropic``: Claude through the official ``anthropic`` SDK. Key from shared
+  API tokens ``anthropic`` / ``api_key`` or ``ANTHROPIC_API_KEY``.
+- ``gemini``: Gemini through the official ``google-genai`` SDK. Key from shared
+  API tokens ``gemini`` / ``api_key`` or ``GEMINI_API_KEY`` / ``GOOGLE_API_KEY``.
+
+The active provider is chosen with ``[p]aiset provider``. The default, ``auto``,
+uses Anthropic when its key is set and Gemini otherwise.
 
 Examples
 --------
@@ -49,6 +52,7 @@ Structured output::
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 import re
@@ -79,6 +83,7 @@ if TYPE_CHECKING:
     from .bot import KaxBot
 
 __all__ = (
+    "PROVIDERS",
     "DEFAULT_MODELS",
     "DEFAULT_EFFORT",
     "EFFORT_LEVELS",
@@ -95,7 +100,11 @@ __all__ = (
     "AIResponse",
     "AIProvider",
     "AnthropicProvider",
+    "GeminiProvider",
     "complete",
+    "get_provider_name",
+    "set_provider_name",
+    "get_active_provider_name",
     "is_available",
     "is_enabled",
     "set_enabled",
@@ -124,10 +133,17 @@ Effort = Literal["low", "medium", "high", "xhigh", "max"]
 TIERS = ("default", "fast")
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
 
-#: Models used per tier unless the owner overrides them with ``[p]aiset model``.
-#: ``default`` serves assistant-style work, ``fast`` serves high-volume, latency
-#: sensitive work such as message classification.
-DEFAULT_MODELS: Mapping[str, str] = {"default": "claude-opus-5-5", "fast": "claude-haiku-5-5"}
+#: Supported providers. ``auto`` (the default setting) picks the first one with a key.
+PROVIDERS = ("anthropic", "gemini")
+_PROVIDER_SETTINGS = ("auto",) + PROVIDERS
+
+#: Models used per provider and tier unless the owner overrides them with
+#: ``[p]aiset model``. ``default`` serves assistant-style work, ``fast`` serves
+#: high-volume, latency sensitive work such as message classification.
+DEFAULT_MODELS: Mapping[str, Mapping[str, str]] = {
+    "anthropic": {"default": "claude-opus-5-5", "fast": "claude-haiku-5-5"},
+    "gemini": {"default": "gemini-3.8-flash", "fast": "gemini-3.1-flash-lite"},
+}
 DEFAULT_EFFORT: Mapping[str, str] = {"default": "medium", "fast": "low"}
 
 #: Models that accept server-side refusal fallbacks (``fallbacks="default"``).
@@ -142,13 +158,13 @@ _FALLBACK_MODELS = frozenset(
 )
 _FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
-_SERVICE_NAME = "anthropic"
 _TOKEN_KEY = "api_key"
 
 _DEFAULT_GLOBAL = {
-    "schema_version": 1,
+    "schema_version": 2,
     "enabled": True,
-    "models": dict(DEFAULT_MODELS),
+    "provider": "auto",
+    "models": {name: dict(models) for name, models in DEFAULT_MODELS.items()},
     "effort": dict(DEFAULT_EFFORT),
     # Budget applied to requests made outside a guild (DMs). 0 disables the cap.
     "dm_daily_token_budget": 50_000,
@@ -166,7 +182,7 @@ _DEFAULT_GUILD = {
 _config: Optional[Config] = None
 _bot_ref: Optional[KaxBot] = None
 _provider: Optional["AIProvider"] = None
-_provider_key: Optional[str] = None
+_provider_key: Optional[tuple] = None
 _provider_override: Optional["AIProvider"] = None
 _user_calls: Dict[int, Deque[float]] = defaultdict(deque)
 _rate_lock = asyncio.Lock()
@@ -314,7 +330,15 @@ class AIResponse:
 
 
 class AIProvider:
-    """Interface every LLM provider implements."""
+    """Interface every LLM provider implements.
+
+    Requests and responses use the Anthropic Messages content shape (``text``,
+    ``tool_use`` and ``tool_result`` blocks); other providers translate to and
+    from it so cogs can run one tool loop whatever the backend.
+    """
+
+    #: One of :data:`PROVIDERS`; selects the per-provider model settings.
+    name = "anthropic"
 
     async def create(self, request: AIRequest) -> AIResponse:
         raise NotImplementedError
@@ -325,6 +349,8 @@ class AIProvider:
 
 class AnthropicProvider(AIProvider):
     """Claude through the official ``anthropic`` SDK."""
+
+    name = "anthropic"
 
     def __init__(self, api_key: str, *, max_retries: int = 3, timeout: float = 120.0):
         try:
@@ -414,6 +440,218 @@ class AnthropicProvider(AIProvider):
         await self._client.close()
 
 
+_GEMINI_THINKING_LEVELS = {
+    "low": "LOW",
+    "medium": "MEDIUM",
+    "high": "HIGH",
+    "xhigh": "XHIGH",
+    "max": "XHIGH",
+}
+_GEMINI_REFUSAL_REASONS = frozenset(
+    {
+        "SAFETY",
+        "BLOCKLIST",
+        "PROHIBITED_CONTENT",
+        "SPII",
+        "RECITATION",
+        "IMAGE_SAFETY",
+        "IMAGE_PROHIBITED_CONTENT",
+        "MODEL_ARMOR",
+        "JAILBREAK",
+    }
+)
+_GEMINI_STOP_REASONS = {"STOP": "end_turn", "MAX_TOKENS": "max_tokens"}
+_GEMINI_SIGNATURE_KEY = "gemini_thought_signature"
+
+
+def _enum_name(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+    return getattr(value, "name", None) or str(value)
+
+
+class GeminiProvider(AIProvider):
+    """Gemini through the official ``google-genai`` SDK."""
+
+    name = "gemini"
+
+    def __init__(self, api_key: str, *, attempts: int = 4, timeout_ms: int = 120_000):
+        try:
+            from google import genai
+            from google.genai import errors, types
+        except ImportError as exc:
+            raise AINotConfigured(
+                'The "google-genai" package is not installed. Install KaxBot with the "ai" extra.'
+            ) from exc
+        self._errors = errors
+        self._types = types
+        self._client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=timeout_ms, retry_options=types.HttpRetryOptions(attempts=attempts)
+            ),
+        )
+
+    @staticmethod
+    def _blocks(content: Any) -> List[Dict[str, Any]]:
+        if isinstance(content, str):
+            return [{"type": "text", "text": content}]
+        return [dict(block) for block in content]
+
+    def _contents(self, messages: List[Dict[str, Any]]) -> List[Any]:
+        types = self._types
+        tool_names: Dict[str, str] = {}
+        contents = []
+        for message in messages:
+            role = "model" if message["role"] == "assistant" else "user"
+            parts = []
+            for block in self._blocks(message["content"]):
+                kind = block.get("type")
+                if kind == "text":
+                    parts.append(types.Part(text=block["text"]))
+                elif kind == "tool_use":
+                    tool_names[block["id"]] = block["name"]
+                    signature = block.get(_GEMINI_SIGNATURE_KEY)
+                    parts.append(
+                        types.Part(
+                            function_call=types.FunctionCall(
+                                id=block["id"], name=block["name"], args=block.get("input") or {}
+                            ),
+                            thought_signature=base64.b64decode(signature) if signature else None,
+                        )
+                    )
+                elif kind == "tool_result":
+                    result = block.get("content")
+                    if isinstance(result, list):
+                        result = "".join(
+                            b.get("text", "") for b in result if b.get("type") == "text"
+                        )
+                    key = "error" if block.get("is_error") else "output"
+                    parts.append(
+                        types.Part(
+                            function_response=types.FunctionResponse(
+                                id=block["tool_use_id"],
+                                name=tool_names.get(block["tool_use_id"], "tool"),
+                                response={key: result},
+                            )
+                        )
+                    )
+                else:
+                    raise AIProviderError(f"Gemini provider does not support {kind!r} blocks")
+            contents.append(types.Content(role=role, parts=parts))
+        return contents
+
+    def _build_config(self, request: AIRequest) -> Any:
+        types = self._types
+        system = "\n\n".join(part for part in (request.system, request.system_suffix) if part)
+        kwargs: Dict[str, Any] = {
+            "max_output_tokens": request.max_tokens,
+            "thinking_config": types.ThinkingConfig(
+                thinking_level=_GEMINI_THINKING_LEVELS.get(request.effort, "MEDIUM")
+            ),
+        }
+        if system:
+            kwargs["system_instruction"] = system
+        if request.json_schema is not None:
+            kwargs["response_mime_type"] = "application/json"
+            kwargs["response_json_schema"] = request.json_schema
+        if request.tools:
+            kwargs["tools"] = [
+                types.Tool(
+                    function_declarations=[
+                        types.FunctionDeclaration(
+                            name=tool["name"],
+                            description=tool.get("description"),
+                            parameters_json_schema=tool.get("input_schema"),
+                        )
+                        for tool in request.tools
+                    ]
+                )
+            ]
+        return types.GenerateContentConfig(**kwargs)
+
+    async def create(self, request: AIRequest) -> AIResponse:
+        errors = self._errors
+        try:
+            response = await self._client.aio.models.generate_content(
+                model=request.model,
+                contents=self._contents(request.messages),
+                config=self._build_config(request),
+            )
+        except errors.ClientError as exc:
+            if exc.code in (401, 403):
+                raise AINotConfigured("The Gemini API key was rejected.") from exc
+            if exc.code == 429:
+                raise AIProviderError("Gemini rate limit reached.", status=429) from exc
+            log.warning("Gemini API error %s: %s", exc.code, exc.message)
+            raise AIProviderError(exc.message or str(exc), status=exc.code) from exc
+        except errors.APIError as exc:
+            log.warning("Gemini API error %s: %s", exc.code, exc.message)
+            raise AIProviderError(exc.message or str(exc), status=exc.code) from exc
+        except OSError as exc:
+            raise AIProviderError("Could not reach the Gemini API.") from exc
+        return self._parse(response, request.model)
+
+    def _parse(self, response: Any, requested_model: str) -> AIResponse:
+        feedback = getattr(response, "prompt_feedback", None)
+        block_reason = _enum_name(getattr(feedback, "block_reason", None))
+        if block_reason and block_reason != "BLOCKED_REASON_UNSPECIFIED":
+            raise AIRefused(block_reason.lower())
+        candidates = response.candidates or []
+        if not candidates:
+            raise AIProviderError("Gemini returned no candidates")
+        candidate = candidates[0]
+        finish = _enum_name(candidate.finish_reason)
+        if finish in _GEMINI_REFUSAL_REASONS:
+            raise AIRefused(finish.lower())
+
+        content: List[Dict[str, Any]] = []
+        parts = candidate.content.parts if candidate.content and candidate.content.parts else []
+        for index, part in enumerate(parts):
+            if part.function_call is not None:
+                call = part.function_call
+                block: Dict[str, Any] = {
+                    "type": "tool_use",
+                    "id": call.id or f"gemini_call_{index}",
+                    "name": call.name,
+                    "input": dict(call.args or {}),
+                }
+                if part.thought_signature:
+                    block[_GEMINI_SIGNATURE_KEY] = base64.b64encode(part.thought_signature).decode(
+                        "ascii"
+                    )
+                content.append(block)
+            elif part.text and not part.thought:
+                content.append({"type": "text", "text": part.text})
+
+        if any(block["type"] == "tool_use" for block in content):
+            stop_reason = "tool_use"
+        else:
+            stop_reason = _GEMINI_STOP_REASONS.get(finish, (finish or "").lower() or None)
+
+        usage = response.usage_metadata
+        prompt = (getattr(usage, "prompt_token_count", 0) or 0) if usage else 0
+        cached = (getattr(usage, "cached_content_token_count", 0) or 0) if usage else 0
+        output = 0
+        if usage:
+            output = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+        text = "".join(block["text"] for block in content if block["type"] == "text")
+        return AIResponse(
+            text=text,
+            model=getattr(response, "model_version", None) or requested_model,
+            stop_reason=stop_reason,
+            usage=AIUsage(
+                input_tokens=max(prompt - cached, 0),
+                output_tokens=output,
+                cache_read_input_tokens=cached,
+            ),
+            content=content,
+        )
+
+    async def close(self) -> None:
+        await self._client.aio.aclose()
+
+
 # --------------------------------------------------------------------------- lifecycle
 
 
@@ -423,6 +661,15 @@ async def _init(bot: KaxBot) -> None:
     _config = Config.get_conf(None, 2026120101, cog_name="AI", force_registration=True)
     _config.register_global(**_DEFAULT_GLOBAL)
     _config.register_guild(**_DEFAULT_GUILD)
+    await _migrate_models()
+
+
+async def _migrate_models() -> None:
+    """Move flat schema-1 ``{"default": ..., "fast": ...}`` models under ``anthropic``."""
+    async with _config.models() as models:
+        flat = {tier: models.pop(tier) for tier in TIERS if isinstance(models.get(tier), str)}
+        if flat:
+            models.setdefault("anthropic", {}).update(flat)
 
 
 async def _close() -> None:
@@ -437,7 +684,7 @@ async def _close() -> None:
 
 
 def set_provider(provider: Optional[AIProvider]) -> None:
-    """Force a provider instead of the key-based Anthropic one.
+    """Force a provider instance instead of the configured, key-based one.
 
     Meant for tests and for third-party cogs that ship another backend. Pass
     ``None`` to restore the default behaviour.
@@ -446,25 +693,63 @@ def set_provider(provider: Optional[AIProvider]) -> None:
     _provider_override = provider
 
 
-async def _get_api_key() -> Optional[str]:
+async def _get_api_key(provider_name: str) -> Optional[str]:
     if _bot_ref is None:
         return None
-    tokens = await _bot_ref.get_shared_api_tokens(_SERVICE_NAME)
+    tokens = await _bot_ref.get_shared_api_tokens(provider_name)
     key = (tokens.get(_TOKEN_KEY) or "").strip()
     return key or None
+
+
+async def get_provider_name() -> str:
+    """The configured provider setting: ``auto``, ``anthropic`` or ``gemini``."""
+    return await _ensure_init().provider()
+
+
+async def set_provider_name(name: str) -> None:
+    """Choose the provider: ``auto``, ``anthropic`` or ``gemini``."""
+    if name not in _PROVIDER_SETTINGS:
+        raise ValueError(f"Unknown provider {name!r}; expected one of {_PROVIDER_SETTINGS}")
+    await _ensure_init().provider.set(name)
+
+
+async def get_active_provider_name() -> Optional[str]:
+    """Provider that requests go to right now, or ``None`` if no key is configured.
+
+    With the ``auto`` setting this is the first provider in :data:`PROVIDERS`
+    that has an API key.
+    """
+    setting = await get_provider_name()
+    if setting != "auto":
+        return setting if await _get_api_key(setting) else None
+    for name in PROVIDERS:
+        if await _get_api_key(name):
+            return name
+    return None
+
+
+def _build_provider(name: str, key: str) -> AIProvider:
+    if name == "gemini":
+        return GeminiProvider(key)
+    return AnthropicProvider(key)
 
 
 async def _get_provider() -> AIProvider:
     global _provider, _provider_key
     if _provider_override is not None:
         return _provider_override
-    key = await _get_api_key()
-    if not key:
-        raise AINotConfigured("No Anthropic API key configured.")
-    if _provider is None or key != _provider_key:
+    name = await get_active_provider_name()
+    if name is None:
+        setting = await get_provider_name()
+        if setting == "auto":
+            raise AINotConfigured("No Anthropic or Gemini API key configured.")
+        raise AINotConfigured(f"No API key configured for provider {setting}.")
+    key = await _get_api_key(name)
+    cache_key = (name, key)
+    if _provider is None or cache_key != _provider_key:
         await _close()
-        _provider = AnthropicProvider(key)
-        _provider_key = key
+        _provider = _build_provider(name, key)
+        _provider_key = cache_key
     return _provider
 
 
@@ -499,17 +784,39 @@ def _check_tier(tier: str) -> None:
         raise ValueError(f"Unknown tier {tier!r}; expected one of {TIERS}")
 
 
-async def get_model(tier: Tier = "default") -> str:
+async def _model_provider(provider: Optional[str]) -> str:
+    if provider is not None:
+        if provider not in PROVIDERS:
+            raise ValueError(f"Unknown provider {provider!r}; expected one of {PROVIDERS}")
+        return provider
+    if _provider_override is not None:
+        return getattr(_provider_override, "name", PROVIDERS[0])
+    return await get_active_provider_name() or PROVIDERS[0]
+
+
+async def get_model(tier: Tier = "default", provider: Optional[str] = None) -> str:
+    """Model for ``tier`` on ``provider`` (the active provider by default)."""
     _check_tier(tier)
+    provider = await _model_provider(provider)
     models = await _ensure_init().models()
-    return models.get(tier) or DEFAULT_MODELS[tier]
+    configured = models.get(provider)
+    if isinstance(configured, dict) and configured.get(tier):
+        return configured[tier]
+    return DEFAULT_MODELS[provider][tier]
 
 
-async def set_model(tier: Tier, model: Optional[str]) -> None:
-    """Set the model for ``tier``. ``None`` restores the default."""
+async def set_model(tier: Tier, model: Optional[str], provider: Optional[str] = None) -> None:
+    """Set the model for ``tier`` on ``provider`` (the active one by default).
+
+    ``None`` restores the default.
+    """
     _check_tier(tier)
+    provider = await _model_provider(provider)
     async with _ensure_init().models() as models:
-        models[tier] = model or DEFAULT_MODELS[tier]
+        configured = models.get(provider)
+        if not isinstance(configured, dict):
+            configured = models[provider] = {}
+        configured[tier] = model or DEFAULT_MODELS[provider][tier]
 
 
 async def get_effort(tier: Tier = "default") -> str:
@@ -601,7 +908,7 @@ async def is_available(guild: Optional[discord.abc.Snowflake] = None) -> bool:
         return False
     if guild is not None and not await is_guild_enabled(guild):
         return False
-    return _provider_override is not None or bool(await _get_api_key())
+    return _provider_override is not None or await get_active_provider_name() is not None
 
 
 # --------------------------------------------------------------------------- limits

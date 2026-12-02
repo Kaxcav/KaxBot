@@ -14,7 +14,7 @@ async def test_complete_returns_text_and_records_usage(ai, fake_ai_provider, emp
 async def test_request_uses_configured_tier_model_and_effort(ai, fake_ai_provider):
     await ai.complete("x", tier="fast")
     request = fake_ai_provider.requests[-1]
-    assert request.model == ai.DEFAULT_MODELS["fast"]
+    assert request.model == ai.DEFAULT_MODELS["anthropic"]["fast"]
     assert request.effort == ai.DEFAULT_EFFORT["fast"]
 
     await ai.set_model("fast", "claude-sonnet-5-5")
@@ -27,7 +27,7 @@ async def test_request_uses_configured_tier_model_and_effort(ai, fake_ai_provide
     assert request.messages == [{"role": "user", "content": "x"}]
 
     await ai.set_model("fast", None)
-    assert await ai.get_model("fast") == ai.DEFAULT_MODELS["fast"]
+    assert await ai.get_model("fast") == ai.DEFAULT_MODELS["anthropic"]["fast"]
 
 
 async def test_locale_hint_is_kept_out_of_cached_system(ai, fake_ai_provider):
@@ -216,3 +216,196 @@ def test_anthropic_key_hydrates_from_env(monkeypatch):
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-env")
     assert _collect_env_api_tokens()["anthropic"] == {"api_key": "sk-ant-env"}
+
+
+# --------------------------------------------------------------------------- providers
+
+
+async def test_auto_provider_prefers_anthropic_then_gemini(ai):
+    ai.set_provider(None)
+    tokens = ai._bot_ref.tokens
+    assert await ai.get_active_provider_name() is None
+
+    tokens["gemini"] = {"api_key": "g-key"}
+    assert await ai.get_active_provider_name() == "gemini"
+    assert await ai.get_model("default") == ai.DEFAULT_MODELS["gemini"]["default"]
+
+    tokens["anthropic"] = {"api_key": "a-key"}
+    assert await ai.get_active_provider_name() == "anthropic"
+
+    await ai.set_provider_name("gemini")
+    assert await ai.get_active_provider_name() == "gemini"
+    assert await ai.is_available()
+
+
+async def test_explicit_provider_without_key_is_not_configured(ai):
+    ai.set_provider(None)
+    ai._bot_ref.tokens["anthropic"] = {"api_key": "a-key"}
+    await ai.set_provider_name("gemini")
+    assert await ai.get_active_provider_name() is None
+    assert not await ai.is_available()
+    with pytest.raises(ai.AINotConfigured):
+        await ai.complete("x")
+    with pytest.raises(ValueError):
+        await ai.set_provider_name("openai")
+
+
+async def test_models_are_stored_per_provider(ai):
+    await ai.set_model("fast", "gemini-custom", "gemini")
+    assert await ai.get_model("fast", "gemini") == "gemini-custom"
+    assert await ai.get_model("fast", "anthropic") == ai.DEFAULT_MODELS["anthropic"]["fast"]
+    with pytest.raises(ValueError):
+        await ai.get_model("fast", "openai")
+
+
+async def test_flat_schema_1_models_migrate_to_anthropic(ai):
+    await ai._config.models.set({"default": "claude-sonnet-5-5", "fast": "claude-haiku-5-5"})
+    await ai._migrate_models()
+    models = await ai._config.models()
+    assert models["anthropic"] == {"default": "claude-sonnet-5-5", "fast": "claude-haiku-5-5"}
+    assert "default" not in models
+    assert await ai.get_model("default", "anthropic") == "claude-sonnet-5-5"
+
+
+def test_gemini_key_hydrates_from_env(monkeypatch):
+    from kaxbot.core.bot import _collect_env_api_tokens
+
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "g-env")
+    assert _collect_env_api_tokens()["gemini"] == {"api_key": "g-env"}
+
+
+def _gemini_provider():
+    pytest.importorskip("google.genai")
+    from kaxbot.core.ai import GeminiProvider
+
+    return GeminiProvider("g-test")
+
+
+def test_gemini_request_translation():
+    from kaxbot.core.ai import AIRequest
+
+    provider = _gemini_provider()
+    tools = [
+        {
+            "name": "get_balance",
+            "description": "Balance of a member",
+            "input_schema": {"type": "object", "properties": {"user": {"type": "string"}}},
+        }
+    ]
+    request = AIRequest(
+        model="gemini-3.8-flash",
+        messages=[
+            {"role": "user", "content": "how much do I have?"},
+            {
+                "role": "assistant",
+                "content": [
+                    {"type": "text", "text": "Checking."},
+                    {
+                        "type": "tool_use",
+                        "id": "call_1",
+                        "name": "get_balance",
+                        "input": {"user": "kax"},
+                        "gemini_thought_signature": "c2ln",
+                    },
+                ],
+            },
+            {
+                "role": "user",
+                "content": [{"type": "tool_result", "tool_use_id": "call_1", "content": "100"}],
+            },
+        ],
+        max_tokens=512,
+        effort="max",
+        system="stable",
+        system_suffix="volatile",
+        json_schema={"type": "object"},
+        tools=tools,
+    )
+    config = provider._build_config(request)
+    assert config.system_instruction == "stable\n\nvolatile"
+    assert config.max_output_tokens == 512
+    assert config.thinking_config.thinking_level.name == "XHIGH"
+    assert config.response_mime_type == "application/json"
+    assert config.response_json_schema == {"type": "object"}
+    declaration = config.tools[0].function_declarations[0]
+    assert declaration.name == "get_balance"
+    assert declaration.parameters_json_schema == tools[0]["input_schema"]
+
+    contents = provider._contents(request.messages)
+    assert [c.role for c in contents] == ["user", "model", "user"]
+    call_part = contents[1].parts[1]
+    assert call_part.function_call.name == "get_balance"
+    assert call_part.function_call.args == {"user": "kax"}
+    assert call_part.thought_signature == b"sig"
+    response_part = contents[2].parts[0].function_response
+    assert response_part.name == "get_balance"
+    assert response_part.response == {"output": "100"}
+
+
+def test_gemini_response_parsing():
+    from types import SimpleNamespace as NS
+
+    provider = _gemini_provider()
+    response = NS(
+        prompt_feedback=None,
+        model_version="gemini-3.8-flash-001",
+        candidates=[
+            NS(
+                finish_reason=NS(name="STOP"),
+                content=NS(
+                    parts=[
+                        NS(text="thinking", thought=True, function_call=None),
+                        NS(text="Hello", thought=None, function_call=None),
+                        NS(
+                            text=None,
+                            thought=None,
+                            function_call=NS(id=None, name="get_balance", args={"user": "kax"}),
+                            thought_signature=b"sig",
+                        ),
+                    ]
+                ),
+            )
+        ],
+        usage_metadata=NS(
+            prompt_token_count=100,
+            cached_content_token_count=40,
+            candidates_token_count=10,
+            thoughts_token_count=5,
+        ),
+    )
+    parsed = provider._parse(response, "gemini-3.8-flash")
+    assert parsed.text == "Hello"
+    assert parsed.model == "gemini-3.8-flash-001"
+    assert parsed.stop_reason == "tool_use"
+    assert parsed.tool_calls == [
+        {
+            "type": "tool_use",
+            "id": "gemini_call_2",
+            "name": "get_balance",
+            "input": {"user": "kax"},
+            "gemini_thought_signature": "c2ln",
+        }
+    ]
+    assert parsed.usage.input_tokens == 60
+    assert parsed.usage.cache_read_input_tokens == 40
+    assert parsed.usage.output_tokens == 15
+    assert parsed.usage.total_tokens == 115
+
+
+def test_gemini_refusals_raise():
+    from types import SimpleNamespace as NS
+    from kaxbot.core.ai import AIRefused
+
+    provider = _gemini_provider()
+    blocked = NS(prompt_feedback=NS(block_reason=NS(name="SAFETY")), candidates=[])
+    with pytest.raises(AIRefused) as excinfo:
+        provider._parse(blocked, "m")
+    assert excinfo.value.category == "safety"
+
+    stopped = NS(
+        prompt_feedback=None,
+        candidates=[NS(finish_reason=NS(name="PROHIBITED_CONTENT"), content=None)],
+    )
+    with pytest.raises(AIRefused):
+        provider._parse(stopped, "m")
