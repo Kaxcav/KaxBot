@@ -65,6 +65,7 @@ Welcome to KaxBot's documentation!
     guide_slash_and_interactions
     guide_publish_cogs
     guide_cog_creators
+    framework_ai
     framework_apikeys
     framework_bank
     framework_bot
