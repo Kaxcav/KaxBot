@@ -14,5 +14,6 @@ per-file-ignores =
     tests/core/_downloader/test_installable.py: F403, F405
     tests/cogs/test_economy.py: F401, F403
     tests/cogs/test_mod.py: F401, F403
+    tests/cogs/test_filter_ai.py: F401, F403
     tests/cogs/test_alias.py: F401, F403
     tests/cogs/test_digest.py: F401, F403
