@@ -36,6 +36,8 @@ class MongoDriver(BaseDriver):
             raise MissingExtraRequirements(
                 "KaxBot must be installed with the [mongo] extra to use the MongoDB driver"
             )
+        if cls._conn is not None:
+            return
         uri = storage_details.get("URI", "mongodb")
         host = storage_details["HOST"]
         port = storage_details["PORT"]
@@ -61,6 +63,7 @@ class MongoDriver(BaseDriver):
     async def teardown(cls) -> None:
         if cls._conn is not None:
             cls._conn.close()
+            cls._conn = None
 
     @staticmethod
     def get_config_details():

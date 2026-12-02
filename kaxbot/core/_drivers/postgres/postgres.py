@@ -45,6 +45,8 @@ class PostgresDriver(BaseDriver):
             raise MissingExtraRequirements(
                 "KaxBot must be installed with the [postgres] extra to use the PostgreSQL driver"
             )
+        if cls._pool is not None:
+            return
         pool_kwargs = dict(storage_details)
         has_explicit_target = any(
             pool_kwargs.get(k) is not None for k in ("dsn", "host", "port", "user", "database")
