@@ -47,6 +47,7 @@ from . import (
     commands,
     errors,
     _drivers,
+    data_manager,
     modlog,
     bank,
     ai,
@@ -271,6 +272,10 @@ async def _create_bot(cli_flags: argparse.Namespace, **kwargs: Any) -> KaxBot:
         return KaxBot(cli_flags=cli_flags, **kwargs)
 
     intents = discord.Intents.all()
+    # The core config is read below, before run_bot() gets to initialize the driver.
+    # JSON needs no setup, but connection-based backends (PostgreSQL) would read
+    # through an uninitialized pool and crash the boot. Drivers make this idempotent.
+    await _drivers.get_driver_class().initialize(**data_manager.storage_details())
     config = _get_core_config()
 
     intents_config = await config.intents.all()
