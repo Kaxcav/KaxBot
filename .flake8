@@ -14,3 +14,4 @@ per-file-ignores =
     tests/cogs/test_economy.py: F401, F403
     tests/cogs/test_mod.py: F401, F403
     tests/cogs/test_alias.py: F401, F403
+    tests/cogs/test_digest.py: F401, F403
