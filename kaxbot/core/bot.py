@@ -49,9 +49,11 @@ from . import (
     _drivers,
     modlog,
     bank,
+    ai,
     _downloader,
 )
 from ._cli import ExitCodes
+from ._ai_commands import AISettings
 from ._cog_manager import CogManager, CogManagerUI
 from .core_commands import Core
 from .dev_commands import Dev
@@ -92,6 +94,7 @@ _ENV_API_TOKEN_ALIASES: Tuple[Tuple[str, str, str], ...] = (
     ("KICK_CLIENT_SECRET", "kick", "client_secret"),
     ("IMGUR_CLIENT_ID", "imgur", "client_id"),
     ("GIPHY_API_KEY", "GIPHY", "api_key"),
+    ("ANTHROPIC_API_KEY", "anthropic", "api_key"),
 )
 
 
@@ -1309,11 +1312,13 @@ class KaxBot(
         """
         await self.add_cog(Core(self))
         await self.add_cog(CogManagerUI())
+        await self.add_cog(AISettings())
         if self._cli_flags.dev:
             await self.add_cog(Dev())
 
         await modlog._init(self)
         await bank._init()
+        await ai._init(self)
 
         packages = OrderedDict()
 
@@ -2465,6 +2470,7 @@ class KaxBot(
         # fails on a bot that exits earlier (--dry-run, missing token or prefix).
         if self._login_attempted:
             await super().close()
+        await ai._close()
         await _drivers.get_driver_class().teardown()
         with contextlib.suppress(AttributeError):
             if self.rpc_enabled:
