@@ -641,18 +641,22 @@ async def _is_privileged(user: discord.abc.Snowflake) -> bool:
 
 # Pictographic emoji, symbols, flags, keycaps, skin tones and joiners. Custom
 # Discord emoji (<:name:id>) are plain ASCII and are left untouched.
+_EMOJI_RANGES = (
+    (0x1F000, 0x1FAFF),  # pictographs, emoticons, flags (regional indicators), skin tones
+    (0x2600, 0x27BF),  # misc symbols and dingbats
+    (0x2B00, 0x2BFF),  # arrows and stars used as emoji
+    (0xFE0E, 0xFE0F),  # variation selectors
+    (0x200D, 0x200D),  # zero-width joiner
+    (0x20E3, 0x20E3),  # combining keycap
+    (0xE0020, 0xE007F),  # tag characters (subdivision flags)
+)
 _EMOJI_RE = re.compile(
     "["
-    "\U0001f000-\U0001faff"
-    "\U00002600-\U000027bf"
-    "\U00002b00-\U00002bff"
-    "\U0001f1e6-\U0001f1ff"
-    "\U0000fe0e\U0000fe0f"
-    "\U0000200d"
-    "\U000020e3"
-    "\U0001f3fb-\U0001f3ff"
-    "\U000e0020-\U000e007f"
-    "]+"
+    + "".join(
+        re.escape(chr(lo)) if lo == hi else f"{re.escape(chr(lo))}-{re.escape(chr(hi))}"
+        for lo, hi in _EMOJI_RANGES
+    )
+    + "]+"
 )
 _EXTRA_SPACES_RE = re.compile(r"[ \t]{2,}")
 
