@@ -107,6 +107,7 @@ __all__ = (
     "NoPrivateMessage",
     "Parameter",
     "Range",
+    "Timestamp",
     "Transform",
     "Transformer",
     "TransformerError",

@@ -2,7 +2,6 @@ import asyncio
 import dataclasses
 import json
 import os
-import shutil
 import sys
 import tarfile
 import tempfile

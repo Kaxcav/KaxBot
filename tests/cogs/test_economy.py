@@ -38,7 +38,7 @@ async def test_bank_can_spend(bank, member_factory):
     canspend = await bank.can_spend(mbr, 50)
     assert canspend == (50 < await bank.get_default_balance(mbr.guild))
     await bank.set_balance(mbr, 200)
-    acc = await bank.get_account(mbr)
+    await bank.get_account(mbr)
     canspendnow = await bank.can_spend(mbr, 100)
     assert canspendnow
 

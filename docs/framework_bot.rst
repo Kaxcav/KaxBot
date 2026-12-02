@@ -7,7 +7,7 @@ Bot
 .. automodule:: kaxbot.core.bot
 
 KaxBot
-^^^
+^^^^^^
 
 .. autoclass:: KaxBot()
     :members:

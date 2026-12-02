@@ -1,6 +1,5 @@
 import argparse
 import asyncio
-import logging
 import sys
 from enum import IntEnum
 from typing import Any, Coroutine, Iterable, Optional, Sequence, TypeVar, Union

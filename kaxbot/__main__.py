@@ -5,12 +5,9 @@ _early_init()
 
 import asyncio
 import functools
-import getpass
 import json
 import logging
 import os
-import pip
-import platform
 import shutil
 import signal
 import sys
@@ -36,7 +33,7 @@ from kaxbot.core.utils._internal_utils import PRIVILEGED_INTENTS
 log = logging.getLogger("kaxbot.main")
 
 #
-#               KaxBot - Discord Bot v3
+#               KaxBot - Discord Bot v1
 #
 #         Made by Kaxcav, improved by many
 #

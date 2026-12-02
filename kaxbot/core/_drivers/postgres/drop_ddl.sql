@@ -1,3 +1,3 @@
-SELECT red_config.delete_all_schemas();
-DROP SCHEMA IF EXISTS red_config CASCADE;
-DROP SCHEMA IF EXISTS red_utils CASCADE;
+SELECT kax_config.delete_all_schemas();
+DROP SCHEMA IF EXISTS kax_config CASCADE;
+DROP SCHEMA IF EXISTS kax_utils CASCADE;

@@ -38,9 +38,9 @@
     '''
     expected_java_version = 17
 
-====================================
+=======================================
 Installing KaxBot on Debian 12 Bookworm
-====================================
+=======================================
 
 .. include:: _includes/supported-arch-x64+aarch64+armv7l.rst
 

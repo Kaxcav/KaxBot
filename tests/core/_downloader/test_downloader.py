@@ -1,7 +1,5 @@
-import asyncio
-import pathlib
 from collections import namedtuple
-from typing import Any, NamedTuple
+from typing import NamedTuple
 from pathlib import Path
 
 import pytest
@@ -10,11 +8,10 @@ from pytest_mock import MockFixture
 from kaxbot.pytest.downloader import *
 
 from kaxbot.core._downloader.repo_manager import Installable
-from kaxbot.core._downloader.repo_manager import Candidate, ProcessFormatter, RepoManager, Repo
+from kaxbot.core._downloader.repo_manager import Candidate, ProcessFormatter, Repo
 from kaxbot.core._downloader.errors import (
     AmbiguousRevision,
     ExistingGitRepo,
-    GitException,
     UnknownRevision,
 )
 

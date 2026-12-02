@@ -46,9 +46,9 @@
     url = 'https://cdimage.ubuntu.com/ubuntu/releases/jammy/release/SHA256SUMS'
     filename_pattern = 'ubuntu-22\.04\.\d+-preinstalled-server-arm64\+raspi\.img\.xz'
 
-==================================
+=====================================
 Installing KaxBot on Ubuntu 22.04 LTS
-==================================
+=====================================
 
 .. include:: _includes/supported-arch-x64+aarch64.rst
 

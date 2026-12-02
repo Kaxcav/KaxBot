@@ -5,8 +5,7 @@
 .. _main:
 
 Welcome to KaxBot's documentation!
-=================================
-=============================================
+==================================
 
 .. toctree::
     :maxdepth: 1
@@ -14,8 +13,8 @@ Welcome to KaxBot's documentation!
 
     install_guides/index
     bot_application_guide
-    update_red
-    backup_red
+    update_kaxbot
+    backup_kaxbot
     about_venv
     autostart_windows
     autostart_mac

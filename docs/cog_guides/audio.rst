@@ -348,15 +348,15 @@ If the track progress is stuck on 00:00 when you run ``[p]now``:
 
 .. _advanced-usage:
 
--------------------------------------------------
+----------------------------------------------------
 Lavalink - KaxBot Community-Supported Advanced Usage
--------------------------------------------------
+----------------------------------------------------
 
 .. _multibots:
 
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Setting up Multiple KaxBot Instances with Audio on the Same Host
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. warning::
 
@@ -422,7 +422,7 @@ Inside this newly created file, paste the following text:
 
 .. code-block:: sh
 
-	curl -LOz Lavalink.jar https://github.com/KAXCAV/Lavalink-Jars/releases/latest/download/Lavalink.jar
+	curl -LOz Lavalink.jar https://github.com/Kaxcav/Lavalink-Jars/releases/latest/download/Lavalink.jar
 
 Run the following, replacing ``<Lavalink path>`` with the Lavalink path you generated earlier (``<datapath>/cogs/Audio``).
 
@@ -479,18 +479,18 @@ Finally, you can run the following to retrieve logs for the service, when you ne
 
 .. _obtaining-the-latest-lavalink:
 
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 Obtaining the latest Lavalink.jar on a KaxBot update
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 **To manually download the jar**
 
-Stop your bot. Download the Lavalink.jar file from `here <https://github.com/KAXCAV/Lavalink-Jars/releases/latest>`__,
+Stop your bot. Download the Lavalink.jar file from `here <https://github.com/Kaxcav/Lavalink-Jars/releases/latest>`__,
 which could alternatively be downloaded by running the following command:
 
 .. code-block:: sh
     
-    curl -LOz Lavalink.jar https://github.com/KAXCAV/Lavalink-Jars/releases/latest/download/Lavalink.jar
+    curl -LOz Lavalink.jar https://github.com/Kaxcav/Lavalink-Jars/releases/latest/download/Lavalink.jar
 
 Next, stop all instances of KaxBot running on the host, and stop the Lavalink process. Move the new Lavalink.jar
 to where your old Lavalink.jar is located, overwriting the old file.
@@ -584,7 +584,7 @@ the ``cd lavalink`` command in the previous section, you can run the following c
 .. code-block:: sh
 
     curl https://raw.githubusercontent.com/lavalink-devs/Lavalink/master/LavalinkServer/application.yml.example > application.yml
-    curl -LOz Lavalink.jar https://github.com/KAXCAV/Lavalink-Jars/releases/latest/download/Lavalink.jar
+    curl -LOz Lavalink.jar https://github.com/Kaxcav/Lavalink-Jars/releases/latest/download/Lavalink.jar
 
 If you did it properly, the files ``Lavalink.jar`` and ``application.yml`` will show up when we run ``ls``, the Linux command
 to list the contents of the current directory.
@@ -693,7 +693,7 @@ You'll see that running nano has opened a file. Paste the following code into th
 .. code-block:: sh
 
     #!/bin/sh
-    curl -LOz Lavalink.jar https://github.com/KAXCAV/Lavalink-Jars/releases/latest/download/Lavalink.jar
+    curl -LOz Lavalink.jar https://github.com/Kaxcav/Lavalink-Jars/releases/latest/download/Lavalink.jar
 
 Now save the file and exit (``CTRL+X``, then ``y``).
 

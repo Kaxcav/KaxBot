@@ -6,7 +6,7 @@ from collections import Counter
 import discord
 from kaxbot.core import bank, errors
 from kaxbot.core.i18n import Translator
-from kaxbot.core.utils.chat_formatting import box, bold, humanize_list, humanize_number
+from kaxbot.core.utils.chat_formatting import box, bold, humanize_list
 from kaxbot.core.utils.common_filters import normalize_smartquotes
 from .converters import MAX_VALUE
 from .log import LOG

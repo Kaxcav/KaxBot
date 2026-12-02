@@ -18,7 +18,6 @@ from rich.text import Text
 from kaxbot import __version__
 from kaxbot.core.utils._internal_utils import (
     cli_level_to_log_level,
-    get_installed_extras,
     log_level_to_cli_level,
 )
 from kaxbot.core import data_manager

@@ -23,8 +23,10 @@ import types
 import re
 import sys
 from copy import copy
-from typing import Any, Awaitable, Dict, Iterator, List, Literal, Tuple, Type, TypeVar, Union
-from types import CodeType, TracebackType
+from typing import Any, Awaitable, Dict, Iterator, List, Literal, Tuple, TypeVar, Union
+from typing import Type  # noqa: F401
+from types import CodeType
+from types import TracebackType  # noqa: F401
 
 import discord
 
@@ -324,7 +326,6 @@ class DevOutput:
                 break
             tb = tb.tb_next
 
-        filename = self.filename
         # sometimes SyntaxError.text is None, sometimes it isn't
         if issubclass(exc_type, SyntaxError) and exc.lineno is not None:
             try:

@@ -194,9 +194,7 @@ latex_elements = {
 # Grouping the document tree into LaTeX files. List of tuples
 # (source start file, target name, title,
 #  author, documentclass [howto, manual, or own class]).
-latex_documents = [
-    (master_doc, "KaxBot.tex", "KaxBot Documentation", "Kaxcav", "manual")
-]
+latex_documents = [(master_doc, "KaxBot.tex", "KaxBot Documentation", "Kaxcav", "manual")]
 
 
 # -- Options for manual page output ---------------------------------------
@@ -254,7 +252,7 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "dpy": (dpy_docs_url, None),
     "motor": ("https://motor.readthedocs.io/en/stable/", None),
-    "babel": ("http://babel.pocoo.org/en/stable/", None),
+    "babel": ("https://babel.pocoo.org/en/stable/", None),
     "dateutil": ("https://dateutil.readthedocs.io/en/stable/", None),
 }
 

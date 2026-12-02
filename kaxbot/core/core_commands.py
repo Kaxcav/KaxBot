@@ -8,17 +8,12 @@ import logging
 import io
 import random
 import markdown
-import os
 import re
 import sys
-import platform
-import psutil
-import getpass
-import pip
 import traceback
 from pathlib import Path
 from collections import defaultdict
-from kaxbot.core import app_commands, data_manager
+from kaxbot.core import app_commands
 from kaxbot.core.utils.menus import menu
 from kaxbot.core.utils.views import SetApiView
 from kaxbot.core.commands import GuildConverter, RawUserIdConverter
@@ -26,20 +21,17 @@ from string import ascii_letters, digits
 from typing import (
     TYPE_CHECKING,
     Union,
-    Tuple,
     List,
     Optional,
     Iterable,
     Sequence,
     Dict,
-    Set,
     Literal,
 )
 
 import aiohttp
 import discord
 from packaging.version import Version
-from kaxbot.core.data_manager import storage_type
 
 from . import (
     __version__,
@@ -58,7 +50,6 @@ from .utils._internal_utils import fetch_latest_version
 from .utils.predicates import MessagePredicate
 from .utils.chat_formatting import (
     box,
-    escape,
     humanize_list,
     humanize_number,
     humanize_timedelta,
@@ -68,7 +59,6 @@ from .utils.chat_formatting import (
 )
 from .commands import CommandConverter, CogConverter
 from .commands.requires import PrivilegeLevel
-from .commands.help import HelpMenuSetting
 
 _entities = {
     "*": "&midast;",
@@ -244,11 +234,8 @@ class CoreLogic:
         splitted = module_name.split(".")
 
         def maybe_reload(new_name):
-            try:
-                lib = sys.modules[new_name]
-            except KeyError:
-                pass
-            else:
+            lib = sys.modules.get(new_name)
+            if lib is not None:
                 importlib._bootstrap._exec(lib.__spec__, lib)
 
         # noinspection PyTypeChecker
@@ -396,19 +383,19 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
         """Nothing to delete (Core Config is handled in a bot method)"""
         return
 
-    @commands.command(hidden=True)
+    @commands.hybrid_command(hidden=True)
     async def ping(self, ctx: commands.Context):
         """Pong."""
         await ctx.send("Pong.")
 
-    @commands.command()
+    @commands.hybrid_command()
     async def info(self, ctx: commands.Context):
         """Shows info about [botname]."""
         embed_links = await ctx.embed_requested()
-        author_repo = "https://github.com/KAXCAV"
-        project_repo = "https://github.com/KAXCAV/KaxBot"
+        author_repo = "https://github.com/Kaxcav"
+        project_repo = "https://github.com/Kaxcav/KaxBot"
         contributors_url = project_repo + "/graphs/contributors"
-        project_pypi = "https://pypi.org/project/KaxBot"
+        project_pypi = project_repo + "/releases"
         support_server_url = "https://discord.gg/kaxbot"
         dpy_repo = "https://github.com/Rapptz/discord.py"
         python_url = "https://www.python.org/"
@@ -424,8 +411,8 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
 
         try:
             latest = await fetch_latest_version()
-        except (aiohttp.ClientError, TimeoutError) as exc:
-            log.error("Failed to fetch latest version information from PyPI.", exc_info=exc)
+        except (aiohttp.ClientError, TimeoutError, KeyError, ValueError) as exc:
+            log.warning("Failed to fetch latest KaxBot release metadata.", exc_info=exc)
             pypi_version = None
         else:
             pypi_version = latest.version
@@ -552,7 +539,7 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
             )
             await ctx.send(refs)
 
-    @commands.command()
+    @commands.hybrid_command()
     async def uptime(self, ctx: commands.Context):
         """Shows [botname]'s uptime."""
         delta = datetime.datetime.utcnow() - self.bot.uptime
@@ -1959,7 +1946,6 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
     def _is_submodule(parent: str, child: str):
         return parent == child or child.startswith(parent + ".")
 
-    # TODO: Guild owner permissions for guild scope slash commands and syncing?
     @commands.group()
     @commands.is_owner()
     async def slash(self, ctx: commands.Context):
@@ -2843,7 +2829,7 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
         )
         try:
             pred = MessagePredicate.yes_or_no(ctx, user=ctx.author)
-            msg = await ctx.bot.wait_for("message", check=pred, timeout=30)
+            await ctx.bot.wait_for("message", check=pred, timeout=30)
         except asyncio.TimeoutError:
             await ctx.send(_("You took too long to respond."))
             return
@@ -5105,7 +5091,6 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
         **Arguments:**
         - `<users_or_roles...>` - The users or roles to remove from the local allowlist.
         """
-        names = [getattr(u_or_r, "name", u_or_r) for u_or_r in users_or_roles]
         uids = {getattr(u_or_r, "id", u_or_r) for u_or_r in users_or_roles}
         if not (ctx.guild.owner == ctx.author or await self.bot.is_owner(ctx.author)):
             current_whitelist = await self.bot.get_whitelist(ctx.guild)
@@ -5169,7 +5154,6 @@ class Core(commands.commands._RuleDropper, commands.Cog, CoreLogic):
         **Arguments:**
         - `<users_or_roles...>` - The users or roles to remove from the local allowlist.
         """
-        names = [getattr(u_or_r, "name", u_or_r) for u_or_r in users_or_roles]
         uids = {getattr(u_or_r, "id", u_or_r) for u_or_r in users_or_roles}
         if not (ctx.guild.owner == ctx.author or await self.bot.is_owner(ctx.author)):
             current_whitelist = await self.bot.get_whitelist(ctx.guild)

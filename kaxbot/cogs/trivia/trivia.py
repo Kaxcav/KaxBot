@@ -1,6 +1,5 @@
 """Module for Trivia cog."""
 import asyncio
-import math
 import pathlib
 from collections import Counter
 from typing import Any, Dict, List, Literal, Union
@@ -767,7 +766,7 @@ class Trivia(commands.Cog):
         try:
             with file.open("wb") as fp:
                 fp.write(buffer.read())
-        except FileNotFoundError as e:
+        except FileNotFoundError:
             await ctx.send(
                 _(
                     "There was an error saving the file.\n"

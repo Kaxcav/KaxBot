@@ -56,7 +56,7 @@ from .api_utils import (
 )
 
 if TYPE_CHECKING:
-    from .. import Audio
+    from .. import Audio  # noqa: F401
 
 
 log = getLogger("kaxbot.cogs.Audio.api.LocalDB")

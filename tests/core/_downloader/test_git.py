@@ -3,7 +3,7 @@ import subprocess as sp
 
 import pytest
 
-from kaxbot.core._downloader.repo_manager import ProcessFormatter, Repo
+from kaxbot.core._downloader.repo_manager import ProcessFormatter
 from kaxbot.pytest.downloader import (
     GIT_VERSION,
     cloned_git_repo,

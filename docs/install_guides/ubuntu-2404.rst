@@ -51,9 +51,9 @@
     '''
     checksum_file_url_xpath = '"SHA256SUMS"'
 
-==================================
+=====================================
 Installing KaxBot on Ubuntu 24.04 LTS
-==================================
+=====================================
 
 .. include:: _includes/supported-arch-x64+aarch64.rst
 

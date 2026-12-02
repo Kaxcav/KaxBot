@@ -30,12 +30,13 @@ from kaxbot.core.utils.antispam import AntiSpam
 from kaxbot.core.utils.dbtools import APSWConnectionWrapper
 
 if TYPE_CHECKING:
-    from ..apis.interface import AudioAPIInterface
+    from ..apis.interface import AudioAPIInterface  # noqa: F401
     from ..apis.playlist_interface import Playlist
-    from ..apis.playlist_wrapper import PlaylistWrapper
-    from ..audio_dataclasses import LocalPath, Query
+    from ..apis.playlist_wrapper import PlaylistWrapper  # noqa: F401
+    from ..audio_dataclasses import LocalPath  # noqa: F401
+    from ..audio_dataclasses import Query
     from ..equalizer import Equalizer
-    from ..manager import ServerManager
+    from ..manager import ServerManager  # noqa: F401
 
 
 class MixinMeta(ABC):

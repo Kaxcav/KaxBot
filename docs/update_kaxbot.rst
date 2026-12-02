@@ -1,6 +1,6 @@
-============
+===============
 Updating KaxBot
-============
+===============
 
 Updating to the latest version of KaxBot has several benefits:
 
@@ -33,7 +33,7 @@ the version in the section header.
 
 
 KaxBot 0.5.0 or newer
-*******************
+*********************
 
 .. note::
 
@@ -98,7 +98,7 @@ If you have KaxBot 0.5.0 or newer, you can upgrade by following these steps:
    considered as your prefix)
 
 KaxBot 0.1.0 - 0.4.x
-*******************
+********************
 
 Windows
 -------

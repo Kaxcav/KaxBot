@@ -1,4 +1,3 @@
-from operator import is_
 import discord
 from kaxbot.core.utils.chat_formatting import humanize_list
 from kaxbot.core.bot import KaxBot
@@ -287,7 +286,7 @@ class Streams(commands.Cog):
             await self.get_kick_bearer_token()
 
     @commands.guild_only()
-    @commands.command()
+    @commands.hybrid_command()
     async def twitchstream(self, ctx: commands.Context, channel_name: str):
         """Check if a Twitch channel is live."""
         await self.maybe_renew_twitch_bearer_token()
@@ -301,11 +300,10 @@ class Streams(commands.Cog):
         await self.check_online(ctx, stream)
 
     @commands.guild_only()
-    @commands.command()
+    @commands.hybrid_command()
     @commands.cooldown(1, 30, commands.BucketType.guild)
     async def youtubestream(self, ctx: commands.Context, channel_id_or_name: str):
         """Check if a YouTube channel is live."""
-        # TODO: Write up a custom check to look up cooldown set by botowner
         # This check is here to avoid people spamming this command and eating up quota
         apikey = await self.bot.get_shared_api_tokens("youtube")
         is_name = self.check_name_or_id(channel_id_or_name)
@@ -320,14 +318,14 @@ class Streams(commands.Cog):
         await self.check_online(ctx, stream)
 
     @commands.guild_only()
-    @commands.command()
+    @commands.hybrid_command()
     async def picarto(self, ctx: commands.Context, channel_name: str):
         """Check if a Picarto channel is live."""
         stream = PicartoStream(_bot=self.bot, name=channel_name)
         await self.check_online(ctx, stream)
 
     @commands.guild_only()
-    @commands.command()
+    @commands.hybrid_command()
     async def kickstream(self, ctx: commands.Context, channel_name: str):
         """Check if a Kick channel is live."""
         await self.maybe_renew_kick_token()
@@ -922,9 +920,8 @@ class Streams(commands.Cog):
     @staticmethod
     async def check_exists(stream):
         try:
-            await stream.is_online()
-        except OfflineStream:
-            pass
+            with contextlib.suppress(OfflineStream):
+                await stream.is_online()
         except StreamNotFound:
             return False
         except StreamsError:
@@ -1128,12 +1125,12 @@ class Streams(commands.Cog):
         for role in guild.roles:
             if await self.config.role(role).mention():
                 if not can_mention_everyone and can_manage_roles and not role.mentionable:
-                    try:
-                        await role.edit(mentionable=True)
-                    except discord.Forbidden:
+                    edited = False
+                    with contextlib.suppress(discord.Forbidden):
                         # Might still be unable to edit role based on hierarchy
-                        pass
-                    else:
+                        await role.edit(mentionable=True)
+                        edited = True
+                    if edited:
                         edited_roles.append(role)
                 mentions.append(role.mention)
         return " ".join(mentions), edited_roles

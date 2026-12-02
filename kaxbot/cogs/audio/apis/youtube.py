@@ -14,7 +14,7 @@ from kaxbot.core.i18n import Translator
 from ..errors import YouTubeApiError
 
 if TYPE_CHECKING:
-    from .. import Audio
+    from .. import Audio  # noqa: F401
 
 log = getLogger("kaxbot.cogs.Audio.api.YouTube")
 _ = Translator("Audio", Path(__file__))

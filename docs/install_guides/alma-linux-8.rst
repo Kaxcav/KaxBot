@@ -14,8 +14,8 @@
     filename_pattern = 'AlmaLinux-8-GenericCloud-8\.(?P<sort_key_0_int_desc>\d+)-(?P<sort_key_1_int_desc>\d+)\.aarch64\.qcow2'
     expected_java_version = 21
 
-====================================
+=======================================
 Installing KaxBot on Alma Linux 8.6-8.x
-====================================
+=======================================
 
 .. include:: _includes/install-guide-rhel8-derivatives.rst

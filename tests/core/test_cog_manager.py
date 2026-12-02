@@ -2,13 +2,16 @@ from pathlib import Path
 
 import pytest
 
+import kaxbot.cogs
+
 from kaxbot.pytest.cog_manager import *
 from kaxbot.core import _cog_manager
 
 
-@pytest.mark.skip
-async def test_ensure_cogs_in_paths(cog_mgr, default_dir):
-    cogs_dir = default_dir / "kaxbot" / "cogs"
+async def test_ensure_cogs_in_paths(cog_mgr):
+    # The built-in cogs are located from the installed package, not from the working
+    # directory, so this holds for editable and regular installs alike.
+    cogs_dir = Path(kaxbot.cogs.__path__[0]).resolve()
     assert cogs_dir in await cog_mgr.paths()
 
 

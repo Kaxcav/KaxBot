@@ -1,11 +1,7 @@
-import json
-from pathlib import Path
-
-import pytest
 from packaging.version import Version
 
 from kaxbot.pytest.downloader import *
-from kaxbot.core._downloader.installable import Installable, InstallableType
+from kaxbot.core._downloader.installable import InstallableType
 
 
 def test_process_info_file(installable):

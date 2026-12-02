@@ -87,14 +87,41 @@ pip install -e .
 
 ```bash
 kaxbot-setup                 # create a new instance (guided wizard)
-kaxbot run                   # start the instance interactively
+kaxbot myinstance            # start the instance interactively
 ```
 
 For non-interactive startup (e.g. under systemd or Docker):
 
 ```bash
-kaxbot run myinstance --token YOUR_BOT_TOKEN
+KAXBOT_TOKEN=YOUR_BOT_TOKEN kaxbot myinstance --no-prompt --prefix "!"
 ```
+
+### Deploy on Railway
+
+The repository ships a `Dockerfile` and `railway.json`, so Railway builds and
+runs the bot without extra configuration.
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications),
+   create the application, copy the bot token and enable the three Privileged
+   Gateway Intents (Presence, Server Members, Message Content).
+2. On Railway, create a project from this GitHub repository.
+3. Attach a volume to the service mounted at `/data`. All bot data lives
+   there; without a volume every redeploy starts from an empty bot.
+4. Set the service variables:
+
+   | Variable | Required | Purpose |
+   |---|---|---|
+   | `KAXBOT_TOKEN` | yes | Bot token from the Developer Portal |
+   | `KAXBOT_PREFIX` | no | Command prefix (default `!`) |
+   | `KAXBOT_OWNER` | no | Your Discord user ID, if the application is owned by a team |
+   | `KAXBOT_INSTANCE` | no | Instance name (default `kaxbot`) |
+
+5. Deploy, then invite the bot with the OAuth2 URL generator (`bot` and
+   `applications.commands` scopes).
+
+The image includes `git` (Downloader cog) and a Java 17 runtime (managed
+Lavalink node for the Audio cog). `[p]restart` works: the service restarts on
+any non-zero exit code.
 
 Full setup guides — including privileged intents, Docker and autostart — live
 in the [documentation](https://kaxbot.readthedocs.io/en/stable/).

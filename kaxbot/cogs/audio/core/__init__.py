@@ -20,7 +20,7 @@ from ..utils import (
     DEFAULT_LAVALINK_YAML,
     DEFAULT_LAVALINK_SETTINGS,
 )
-from . import abc, cog_utils, commands, events, tasks, utilities
+from . import abc, cog_utils, commands, events, tasks, utilities  # noqa: F401
 from .cog_utils import CompositeMetaClass
 
 

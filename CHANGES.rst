@@ -22,7 +22,7 @@ Highlights
 - Built-in cogs: admin, alias, audio, cleanup, custom commands, downloader,
   economy, filter, general, image, locales, mod, modlog, mutes, permissions,
   reports, streams, trivia and warnings.
-- Storage: SQLite by default (via ``apsw``), optional PostgreSQL driver.
+- Storage: JSON by default, optional PostgreSQL driver (``apsw`` is used by the Audio cog for its local SQLite cache).
 - Audio playback through a Lavalink v4 gateway with playlists, filters and
   equaliser support.
 - Interactive TUI configuration and ``kaxbot-setup`` instance wizard.

@@ -1,5 +1,6 @@
 import getpass
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Optional, Any, AsyncIterator, Tuple, Union, Callable, List
@@ -10,7 +11,7 @@ try:
 except ModuleNotFoundError:
     asyncpg = None
 
-from ... import data_manager, errors
+from ... import errors
 from ..base import BaseDriver, IdentifierData, ConfigCategory, MissingExtraRequirements
 from ..log import log
 
@@ -44,7 +45,15 @@ class PostgresDriver(BaseDriver):
             raise MissingExtraRequirements(
                 "KaxBot must be installed with the [postgres] extra to use the PostgreSQL driver"
             )
-        cls._pool = await asyncpg.create_pool(**storage_details)
+        pool_kwargs = dict(storage_details)
+        has_explicit_target = any(
+            pool_kwargs.get(k) is not None for k in ("dsn", "host", "port", "user", "database")
+        )
+        if not has_explicit_target and not os.environ.get("PGHOST"):
+            env_dsn = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+            if env_dsn:
+                pool_kwargs["dsn"] = env_dsn
+        cls._pool = await asyncpg.create_pool(**pool_kwargs)
         with DDL_SCRIPT_PATH.open() as fs:
             await cls._pool.execute(fs.read())
 
@@ -52,6 +61,7 @@ class PostgresDriver(BaseDriver):
     async def teardown(cls) -> None:
         if cls._pool is not None:
             await cls._pool.close()
+            cls._pool = None
 
     @staticmethod
     def get_config_details():
@@ -166,7 +176,7 @@ class PostgresDriver(BaseDriver):
     ) -> Union[int, float]:
         try:
             return await self._execute(
-                f"SELECT kax_config.inc($1, $2, $3)",
+                "SELECT kax_config.inc($1, $2, $3)",
                 encode_identifier_data(identifier_data),
                 value,
                 default,
@@ -178,7 +188,7 @@ class PostgresDriver(BaseDriver):
     async def toggle(self, identifier_data: IdentifierData, default: bool) -> bool:
         try:
             return await self._execute(
-                "SELECT kax_config.inc($1, $2)",
+                "SELECT kax_config.toggle($1, $2)",
                 encode_identifier_data(identifier_data),
                 default,
                 method=self._pool.fetchval,

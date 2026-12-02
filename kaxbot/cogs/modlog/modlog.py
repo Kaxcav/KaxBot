@@ -7,9 +7,8 @@ import discord
 from kaxbot.core import commands, modlog
 from kaxbot.core.bot import KaxBot
 from kaxbot.core.i18n import Translator, cog_i18n
-from kaxbot.core.utils.chat_formatting import bold, box, pagify
+from kaxbot.core.utils.chat_formatting import bold, pagify
 from kaxbot.core.utils.menus import menu
-from kaxbot.core.utils.predicates import MessagePredicate
 
 _ = Translator("ModLog", __file__)
 
@@ -26,7 +25,7 @@ class ModLog(commands.Cog):
         """Nothing to delete"""
         return
 
-    @commands.command()
+    @commands.hybrid_command()
     @commands.guild_only()
     async def case(self, ctx: commands.Context, number: int):
         """Show the specified case."""
@@ -120,9 +119,9 @@ class ModLog(commands.Cog):
                 rendered_cases.append(page)
         await menu(ctx, rendered_cases)
 
-    @commands.command()
+    @commands.hybrid_command()
     @commands.guild_only()
-    async def reason(self, ctx: commands.Context, case: Optional[int], *, reason: str):
+    async def reason(self, ctx: commands.Context, case: Optional[int] = None, *, reason: str):
         """Specify a reason for a modlog case.
 
         Please note that you can only edit cases you are

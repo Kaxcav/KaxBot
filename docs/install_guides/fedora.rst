@@ -27,9 +27,9 @@
     checksum_style = 'bsd'
     filename_pattern = 'Fedora-Cloud-Base-Generic-.*\.qcow2'
 
-==============================
+=================================
 Installing KaxBot on Fedora Linux
-==============================
+=================================
 
 .. include:: _includes/supported-arch-x64+aarch64.rst
 

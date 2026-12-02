@@ -1,4 +1,3 @@
-import pytest
 from kaxbot.pytest.alias import *
 
 

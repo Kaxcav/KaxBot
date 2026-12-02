@@ -18,7 +18,7 @@ from kaxbot.core.utils import AsyncIter
 from ..errors import SpotifyFetchError
 
 if TYPE_CHECKING:
-    from .. import Audio
+    from .. import Audio  # noqa: F401
 
 _ = Translator("Audio", Path(__file__))
 

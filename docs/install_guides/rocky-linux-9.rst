@@ -16,8 +16,8 @@
     checksum_style = 'bsd'
     filename_pattern = 'Rocky-9-GenericCloud\.latest\.aarch64\.qcow2'
 
-===============================
+==================================
 Installing KaxBot on Rocky Linux 9
-===============================
+==================================
 
 .. include:: _includes/install-guide-rhel9-derivatives.rst

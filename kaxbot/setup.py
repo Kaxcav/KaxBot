@@ -15,7 +15,7 @@ import re
 import tarfile
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Dict, IO, List, NoReturn, Optional, Set, Tuple, Union
+from typing import Any, Dict, IO, List, NoReturn, Optional, Set, Tuple
 
 import click
 
@@ -28,7 +28,7 @@ from kaxbot.core.utils._internal_utils import (
     cli_level_to_log_level,
     detailed_progress,
 )
-from kaxbot.core import config, data_manager, _downloader
+from kaxbot.core import data_manager, _downloader
 from kaxbot.core.bot import _get_core_config
 from kaxbot.core._cog_manager import CogManager
 from kaxbot.core._config import migrate
@@ -36,7 +36,6 @@ from kaxbot.core._cli import ExitCodes, asyncio_run
 from kaxbot.core.data_manager import appdir, config_dir, config_file
 from kaxbot.core._drivers import (
     BackendType,
-    IdentifierData,
     get_driver_class,
     get_driver_class_include_old,
 )
@@ -255,7 +254,7 @@ def basic_setup(
 
     default_dirs["STORAGE_TYPE"] = storage_type.value
     driver_cls = get_driver_class(storage_type)
-    default_dirs["STORAGE_DETAILS"] = driver_cls.get_config_details()
+    default_dirs["STORAGE_DETAILS"] = driver_cls.get_config_details() if interactive else {}
 
     save_config(name, default_dirs)
 

@@ -15,8 +15,8 @@
     checksum_style = 'bsd'
     filename_pattern = 'CentOS-Stream-GenericCloud-9-(?P<sort_key_0_int_desc>\d+)\.(?P<sort_key_1_int_desc>\d+)\.aarch64\.qcow2'
 
-=================================
+====================================
 Installing KaxBot on CentOS Stream 9
-=================================
+====================================
 
 .. include:: _includes/install-guide-rhel9-derivatives.rst

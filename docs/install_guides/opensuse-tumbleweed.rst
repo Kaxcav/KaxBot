@@ -12,9 +12,9 @@
     url = 'https://download.opensuse.org/ports/aarch64/tumbleweed/appliances/openSUSE-Tumbleweed-Minimal-VM.aarch64-Cloud.qcow2.sha256'
     filename_pattern = '.*\.qcow2'
 
-=====================================
+========================================
 Installing KaxBot on openSUSE Tumbleweed
-=====================================
+========================================
 
 .. include:: _includes/supported-arch-x64+aarch64.rst
 

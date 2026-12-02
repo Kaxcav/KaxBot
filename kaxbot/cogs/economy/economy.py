@@ -831,7 +831,10 @@ class Economy(commands.Cog):
 
     @economyset.command()
     async def slottime(
-        self, ctx: commands.Context, *, duration: TimedeltaConverter(default_unit="seconds")
+        self,
+        ctx: commands.Context,
+        *,
+        duration: TimedeltaConverter(default_unit="seconds"),  # noqa: F821
     ):
         """Set the cooldown for the slot machine.
 
@@ -854,7 +857,10 @@ class Economy(commands.Cog):
 
     @economyset.command()
     async def paydaytime(
-        self, ctx: commands.Context, *, duration: TimedeltaConverter(default_unit="seconds")
+        self,
+        ctx: commands.Context,
+        *,
+        duration: TimedeltaConverter(default_unit="seconds"),  # noqa: F821
     ):
         """Set the cooldown for the payday command.
 

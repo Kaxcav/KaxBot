@@ -6,7 +6,7 @@ import shutil
 
 import pytest
 
-from kaxbot.core._downloader.repo_manager import RepoManager, Repo, ProcessFormatter
+from kaxbot.core._downloader.repo_manager import RepoManager, Repo
 from kaxbot.core._downloader.installable import Installable, InstalledModule
 
 __all__ = [

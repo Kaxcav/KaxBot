@@ -90,7 +90,7 @@ class RPC:
             # and isn't subject to a really really stupid but complex
             # issue on windows with catching specific
             # exceptions related to shutdown conditions in asyncio applications.
-            self._started, _discard, self._site = (
+            self._started, _discard, self._site = (  # noqa: F841
                 True,
                 await self._runner.setup(),
                 web.TCPSite(

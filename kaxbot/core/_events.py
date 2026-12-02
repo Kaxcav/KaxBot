@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import os
 import platform
 import shlex
 import sys
@@ -11,7 +12,6 @@ from typing import Tuple
 import aiohttp
 import discord
 import redbot_update
-from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 from kaxbot.core import data_manager
 
@@ -140,12 +140,10 @@ def init_events(bot, cli_flags):
         fetch_version_task = asyncio.create_task(fetch_latest_version())
         log.info("Fetching information about latest KaxBot version...")
         try:
-            await asyncio.wait_for(asyncio.shield(fetch_version_task), timeout=5)
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(asyncio.shield(fetch_version_task), timeout=5)
         except asyncio.TimeoutError:
             log.info("Version information will continue to be fetched in the background...")
-        except Exception:
-            # these will be logged later
-            pass
 
         rich_console = rich.get_console()
         rich_console.print(INTRO, style="red", markup=False, highlight=False)
@@ -172,14 +170,26 @@ def init_events(bot, cli_flags):
                 f"Looking for a quick guide on setting up KaxBot? Checkout {Text('https://kaxbot.readthedocs.io/en/stable/', style='link https://kaxbot.readthedocs.io/en/stable/}')}"
             )
 
+        if os.environ.get("KAXBOT_AUTO_SYNC_SLASH", "").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        ):
+            try:
+                synced_cmds = await bot.tree.sync()
+                log.info("Auto-synced %d application command(s).", len(synced_cmds))
+            except Exception as exc:
+                log.warning("Failed to auto-sync application commands on startup.", exc_info=exc)
+
         bot._kax_ready.set()
 
         try:
             latest = await fetch_version_task
         except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
-            log.error("Failed to fetch latest version information from PyPI.", exc_info=exc)
+            log.warning("Failed to fetch latest KaxBot release metadata.", exc_info=exc)
         except (KeyError, ValueError) as exc:
-            log.error("Failed to parse version metadata received from PyPI.", exc_info=exc)
+            log.warning("Failed to parse KaxBot release metadata.", exc_info=exc)
         else:
             outdated = latest.version > Version(kax_version)
             if outdated:

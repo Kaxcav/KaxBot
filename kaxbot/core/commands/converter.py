@@ -16,7 +16,6 @@ from typing import (
     Any,
     Optional,
     Optional as NoParseOptional,
-    Tuple,
     List,
     Dict,
     Type,
@@ -29,7 +28,7 @@ from discord.ext import commands as dpy_commands
 from discord.ext.commands import BadArgument
 
 from ..i18n import Translator
-from ..utils.chat_formatting import humanize_timedelta, humanize_list
+from ..utils.chat_formatting import humanize_timedelta
 
 if TYPE_CHECKING:
     from .context import Context
@@ -516,7 +515,7 @@ else:
 
 if not TYPE_CHECKING:
 
-    class NoParseOptional:
+    class NoParseOptional:  # noqa: F811
         """
         This can be used instead of `typing.Optional`
         to avoid discord.py special casing the conversion behavior.
@@ -543,7 +542,7 @@ if not TYPE_CHECKING:
     #:
     #: .. warning::
     #:    This converter class is still `provisional <developer-guarantees-exclusions>`.
-    UserInputOptional = Optional
+    UserInputOptional = Optional  # noqa: F811
 
 if TYPE_CHECKING:
     CommandConverter = dpy_commands.Command

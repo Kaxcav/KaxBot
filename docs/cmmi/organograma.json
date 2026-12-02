@@ -3,8 +3,8 @@
   "software_id": "kaxbot",
   "software_name": "KaxBot",
   "repo_root_hint": "/home/kaxcav/KaxBot",
-  "revision": 3,
-  "updated_at": "2026-11-30T23:07:05.290229792+00:00",
+  "revision": 11,
+  "updated_at": "2026-12-01T19:59:40.387917862+00:00",
   "architecture_plane": {
     "nodes": [
       {
@@ -77,7 +77,8 @@
           "docs/**"
         ],
         "requirement_ids": [
-          "@REQ-DOCS-001"
+          "@REQ-DOCS-001",
+          "@REQ-AUDIO-001"
         ],
         "public_symbols": [],
         "cmmi_state": "PlannedAndLocked",
@@ -100,16 +101,34 @@
         "order": "a2",
         "kind": "Subsystem",
         "label": "kaxbot",
-        "summary": "261 files mapped in kaxbot",
+        "summary": "Core runtime, storage drivers (JSON + PostgreSQL) and 18 built-in cogs",
         "layer": "domain",
         "write_globs": [
           "kaxbot/**"
         ],
         "requirement_ids": [
-          "@REQ-CORE-001"
+          "@REQ-CORE-001",
+          "@REQ-PG-001",
+          "@REQ-AUDIO-001",
+          "@REQ-VER-001",
+          "@REQ-SLASH-001",
+          "@REQ-ENVAPI-001"
         ],
-        "public_symbols": [],
-        "cmmi_state": "PlannedAndLocked",
+        "public_symbols": [
+          "WAITING_FOR_MSGID",
+          "IN_MSGID",
+          "WAITING_FOR_MSGSTR",
+          "IN_MSGSTR",
+          "MSGID",
+          "MSGSTR",
+          "get_locale",
+          "get_regional_format",
+          "set_contextual_locale",
+          "set_contextual_regional_format",
+          "get_locale_from_guild",
+          "get_regional_format_from_guild"
+        ],
+        "cmmi_state": "RequirementsSpecified",
         "health": {
           "slop_count": 0,
           "cycle_count": 0,
@@ -164,9 +183,24 @@
           "*"
         ],
         "requirement_ids": [
-          "@REQ-PKG-001"
+          "@REQ-PKG-001",
+          "@REQ-PG-001",
+          "@REQ-AUDIO-001"
         ],
-        "public_symbols": [],
+        "public_symbols": [
+          "WAITING_FOR_MSGID",
+          "IN_MSGID",
+          "WAITING_FOR_MSGSTR",
+          "IN_MSGSTR",
+          "MSGID",
+          "MSGSTR",
+          "get_locale",
+          "get_regional_format",
+          "set_contextual_locale",
+          "set_contextual_regional_format",
+          "get_locale_from_guild",
+          "get_regional_format_from_guild"
+        ],
         "cmmi_state": "PlannedAndLocked",
         "health": {
           "slop_count": 0,
@@ -222,7 +256,12 @@
           "tests/**"
         ],
         "requirement_ids": [
-          "@REQ-TEST-001"
+          "@REQ-TEST-001",
+          "@REQ-PG-001",
+          "@REQ-AUDIO-001",
+          "@REQ-VER-001",
+          "@REQ-SLASH-001",
+          "@REQ-ENVAPI-001"
         ],
         "public_symbols": [],
         "cmmi_state": "PlannedAndLocked",
@@ -260,6 +299,35 @@
           "cycle_count": 0,
           "max_complexity": 0,
           "test_status": "green"
+        },
+        "metrics_summary": {
+          "tokens_total": 0,
+          "rework_count": 0,
+          "duration_ms": 0,
+          "defect_count": 0
+        }
+      },
+      {
+        "id": "sub-docker",
+        "parent_id": "root-kaxbot",
+        "order": "a8",
+        "kind": "Subsystem",
+        "label": "docker",
+        "summary": "Container entrypoint and runtime bootstrap scripts",
+        "layer": "infrastructure",
+        "write_globs": [
+          "docker/**"
+        ],
+        "requirement_ids": [
+          "@REQ-PG-001"
+        ],
+        "public_symbols": [],
+        "cmmi_state": "PlannedAndLocked",
+        "health": {
+          "slop_count": 0,
+          "cycle_count": 0,
+          "max_complexity": 0,
+          "test_status": "untested"
         },
         "metrics_summary": {
           "tokens_total": 0,

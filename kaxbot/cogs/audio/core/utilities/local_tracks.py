@@ -3,7 +3,6 @@ import contextlib
 from pathlib import Path
 from typing import List, Union
 
-import discord
 import lavalink
 from red_commons.logging import getLogger
 

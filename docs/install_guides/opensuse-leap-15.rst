@@ -1,8 +1,8 @@
 .. _install-opensuse-leap-15:
 
-====================================
+=======================================
 Installing KaxBot on openSUSE Leap 15.6
-====================================
+=======================================
 
 .. include:: _includes/supported-arch-x64+aarch64.rst
 
