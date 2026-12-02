@@ -56,8 +56,8 @@ Highlights:
   aliases and filters.
 - **Permissions** — per-user/role/channel command permissions, including for
   slash commands, buttons and select menus.
-- **Data management** — SQLite out of the box (swap to PostgreSQL when you
-  need it), per-cog data ownership with user data export/deletion APIs.
+- **Data management** — JSON files out of the box, PostgreSQL in production,
+  per-cog data ownership with user data export/deletion APIs.
 - **Internationalisation** — translation-ready with gettext-style catalogs.
 
 The default prefix is `[p]` (configurable at runtime with `[p]set prefix`).
@@ -105,9 +105,15 @@ runs the bot without extra configuration.
    create the application, copy the bot token and enable the three Privileged
    Gateway Intents (Presence, Server Members, Message Content).
 2. On Railway, create a project from this GitHub repository.
-3. Attach a volume to the service mounted at `/data`. All bot data lives
-   there; without a volume every redeploy starts from an empty bot.
-4. Set the service variables:
+3. Add a PostgreSQL database to the project (**+ New → Database → PostgreSQL**)
+   and, on the bot service, add the variable reference
+   `DATABASE_URL=${{Postgres.DATABASE_URL}}`. When `DATABASE_URL`, `POSTGRES_URL`
+   or `PGHOST` is set, the bot stores all settings in PostgreSQL; otherwise it
+   falls back to JSON files under `/data`.
+4. Attach a volume to the service mounted at `/data`. Downloaded cogs, audio
+   cache and cog-specific files live there, and with the JSON backend all bot
+   data does too.
+5. Set the service variables:
 
    | Variable | Required | Purpose |
    |---|---|---|
@@ -115,9 +121,28 @@ runs the bot without extra configuration.
    | `KAXBOT_PREFIX` | no | Command prefix (default `!`) |
    | `KAXBOT_OWNER` | no | Your Discord user ID, if the application is owned by a team |
    | `KAXBOT_INSTANCE` | no | Instance name (default `kaxbot`) |
+   | `DATABASE_URL` | recommended | PostgreSQL connection URL (Railway reference variable) |
+   | `KAXBOT_STORAGE_TYPE` | no | Force `json` or `postgres` instead of auto-detecting |
+   | `KAXBOT_SKIP_JSON_IMPORT` | no | `1` skips the JSON to PostgreSQL import on boot |
+   | `KAXBOT_FORCE_JSON_IMPORT` | no | `1` replaces PostgreSQL data with the JSON data on the volume (one deploy only) |
 
-5. Deploy, then invite the bot with the OAuth2 URL generator (`bot` and
+6. Deploy, then invite the bot with the OAuth2 URL generator (`bot` and
    `applications.commands` scopes).
+
+#### Moving an existing deploy from JSON to PostgreSQL
+
+Do step 3 above on a service that already runs on JSON and keep the `/data`
+volume attached. On the next boot the entrypoint runs
+`kaxbot-setup import-json /data`, which copies every setting from the JSON files
+into PostgreSQL before the bot starts, then writes `/data/.postgres-import.json`
+so it never runs again. The JSON files are left untouched as a backup; to roll
+back, set `KAXBOT_STORAGE_TYPE=json`.
+
+The import refuses to write over a database that already holds KaxBot data (the
+bot then starts on PostgreSQL as-is and logs a warning). If the copy fails part
+way, the database is emptied again and the boot aborts, so the automatic restart
+retries from a clean state. Outside Railway, the same command works by hand with
+`PG*` or `DATABASE_URL` set: `kaxbot-setup import-json <data path> [--force]`.
 
 The image includes `git` (Downloader cog) and a Java 17 runtime (managed
 Lavalink node for the Audio cog). `[p]restart` works: the service restarts on

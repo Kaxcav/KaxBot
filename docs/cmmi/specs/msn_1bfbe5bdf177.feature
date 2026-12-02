@@ -9,6 +9,7 @@ Feature: KaxBot production hardening, sovereign Lavalink mirror, GitHub version 
     When Config operations run against PostgreSQL 16 or KAXBOT_STORAGE_TYPE=postgres is set
     Then kax_config and kax_utils schemas and kax_config.toggle execute without error
     And Dockerfile installs asyncpg while entrypoint configures postgres from env vars
+    And entrypoint imports existing JSON data into PostgreSQL once, with rollback on failure
 
   @REQ-AUDIO-001 @node:sub-kaxbot @priority:critical
   Scenario: Managed Lavalink downloads from Kaxcav/Lavalink-Jars with env override
