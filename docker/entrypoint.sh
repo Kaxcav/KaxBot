@@ -18,6 +18,27 @@ fi
 
 mkdir -p "$data_path"
 
+# Switching an existing deploy from JSON to PostgreSQL: copy the JSON data on the
+# volume into the database once, before the bot touches it. The import is a no-op
+# after it has finished (marker file in the data path), when there is no JSON data,
+# and when PostgreSQL already has data; a failed import is rolled back and aborts
+# the boot so the restart retries from a clean database.
+if [ "$backend" = "postgres" ] && [ "${KAXBOT_SKIP_JSON_IMPORT:-0}" != "1" ]; then
+    import_status=0
+    if [ "${KAXBOT_FORCE_JSON_IMPORT:-0}" = "1" ]; then
+        kaxbot-setup import-json "$data_path" --force || import_status=$?
+    else
+        kaxbot-setup import-json "$data_path" || import_status=$?
+    fi
+    if [ "$import_status" -eq 78 ]; then
+        echo "PostgreSQL already has KaxBot data and JSON data in $data_path was never imported." >&2
+        echo "Starting on PostgreSQL as-is. Set KAXBOT_FORCE_JSON_IMPORT=1 for one deploy to replace it with the JSON data." >&2
+    elif [ "$import_status" -ne 0 ]; then
+        echo "JSON to PostgreSQL import failed (exit $import_status); not starting the bot." >&2
+        exit "$import_status"
+    fi
+fi
+
 # The instance registry lives in the container's ephemeral home directory, so it is
 # rebuilt on every boot. Only metadata is rewritten; the data path itself is untouched.
 kaxbot-setup --no-prompt \

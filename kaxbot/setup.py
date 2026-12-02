@@ -274,12 +274,22 @@ def basic_setup(
 
 async def _setup_core_config(instance: str) -> None:
     data_manager.load_basic_configuration(instance)
-    core_config = _get_core_config()
-    # New instances start with the presences intent disabled by default
-    # This needs to be set explicitly here as the default used to be
-    # for this intent to be enabled and we cannot reliably discern
-    # between new and existing instances at a later point.
-    await core_config.intents.presences.set(False)
+    driver_cls = get_driver_class(BackendType(data_manager.storage_type()))
+    await driver_cls.initialize(**data_manager.storage_details())
+    try:
+        core_config = _get_core_config()
+        presences = core_config.intents.presences
+        # New instances start with the presences intent disabled by default.
+        # This needs to be stored explicitly as the default used to be for this
+        # intent to be enabled. Only write it when nothing is stored yet, so that
+        # re-running setup over an existing data store (the container entrypoint
+        # does this on every boot) keeps the owner's choice.
+        try:
+            await presences._driver.get(presences.identifier_data)
+        except KeyError:
+            await presences.set(False)
+    finally:
+        await driver_cls.teardown()
 
 
 def get_current_backend(instance: str) -> BackendType:
@@ -947,6 +957,35 @@ def convert(instance: str, backend: str) -> None:
         conversion_log.info(
             f"Cannot convert {current_backend.value} to {target.value} at this time."
         )
+
+
+@cli.command("import-json")
+@click.argument(
+    "data_path",
+    type=click.Path(exists=True, dir_okay=True, file_okay=False, path_type=Path),
+)
+@click.option(
+    "--force",
+    is_flag=True,
+    help=(
+        "Delete KaxBot data already stored in PostgreSQL and import anyway."
+        " A completed import is never repeated; delete the marker file"
+        " (.postgres-import.json) in the data path to import again."
+    ),
+)
+def import_json(data_path: Path, force: bool) -> None:
+    """Import a JSON-backend data folder into PostgreSQL, without prompting.
+
+    The connection is read from the environment (PGHOST/PG* or DATABASE_URL).
+    Safe to run on every boot: it does nothing once the import has finished,
+    when the folder holds no JSON data, or when PostgreSQL already has data.
+    """
+    from kaxbot.core._storage_import import ImportResult, import_json_to_postgres
+
+    result = asyncio_run(import_json_to_postgres(data_path, force=force))
+    conversion_log.info("JSON import result: %s", result.value)
+    if result is ImportResult.TARGET_NOT_EMPTY:
+        sys.exit(ExitCodes.CONFIGURATION_ERROR)
 
 
 @cli.command()
