@@ -149,3 +149,44 @@ async def test_import_failure_rolls_back_postgres(fake_pg, json_data_path, monke
     assert fake_pg.calls[-1] == "teardown"
     assert data_manager.basic_config is previous
     assert not (json_data_path / MARKER_FILE_NAME).exists()
+
+
+async def test_import_force_token_reimports_once_per_token(fake_pg, json_data_path, monkeypatch):
+    """@REQ-PG-001: A new force token repeats a finished import exactly once."""
+    monkeypatch.setattr(config_module, "migrate", _fake_migrate([("Core", "0")]))
+    assert await import_json_to_postgres(json_data_path) is ImportResult.IMPORTED
+    marker_path = json_data_path / MARKER_FILE_NAME
+    assert json.loads(marker_path.read_text(encoding="utf-8"))["force_token"] is None
+
+    fake_pg.reset(cogs=[("Stale", "9")])
+    monkeypatch.setattr(config_module, "migrate", _fake_migrate([("Fresh", "1")]))
+
+    assert await import_json_to_postgres(json_data_path, force_token="1") is (
+        ImportResult.IMPORTED
+    )
+    assert fake_pg.cogs == [("Fresh", "1")]
+    assert "delete_all_data" in fake_pg.calls
+    assert json.loads(marker_path.read_text(encoding="utf-8"))["force_token"] == "1"
+
+    fake_pg.reset(cogs=[("Live", "2")])
+    assert await import_json_to_postgres(json_data_path, force_token="1") is (
+        ImportResult.ALREADY_IMPORTED
+    )
+    assert fake_pg.cogs == [("Live", "2")]
+    assert "delete_all_data" not in fake_pg.calls
+
+
+async def test_import_force_token_reads_legacy_marker(fake_pg, json_data_path, monkeypatch):
+    """@REQ-PG-001: A marker written before force tokens existed still allows one re-import."""
+    (json_data_path / MARKER_FILE_NAME).write_text(
+        json.dumps({"imported_at": "2026-12-02T14:59:00+00:00", "cogs": ["Core"]}),
+        encoding="utf-8",
+    )
+    fake_pg.reset(cogs=[("Stale", "9")])
+    monkeypatch.setattr(config_module, "migrate", _fake_migrate([("Core", "0")]))
+
+    assert await import_json_to_postgres(json_data_path) is ImportResult.ALREADY_IMPORTED
+    assert await import_json_to_postgres(json_data_path, force_token="1") is (
+        ImportResult.IMPORTED
+    )
+    assert fake_pg.cogs == [("Core", "0")]

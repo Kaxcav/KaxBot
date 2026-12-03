@@ -973,7 +973,16 @@ def convert(instance: str, backend: str) -> None:
         " (.postgres-import.json) in the data path to import again."
     ),
 )
-def import_json(data_path: Path, force: bool) -> None:
+@click.option(
+    "--force-token",
+    default=None,
+    help=(
+        "Like --force, but also repeats a completed import, once per distinct token."
+        " The token is stored in the marker file, so passing the same value on every"
+        " boot only wipes and re-imports once."
+    ),
+)
+def import_json(data_path: Path, force: bool, force_token: Optional[str]) -> None:
     """Import a JSON-backend data folder into PostgreSQL, without prompting.
 
     The connection is read from the environment (PGHOST/PG* or DATABASE_URL).
@@ -982,7 +991,7 @@ def import_json(data_path: Path, force: bool) -> None:
     """
     from kaxbot.core._storage_import import ImportResult, import_json_to_postgres
 
-    result = asyncio_run(import_json_to_postgres(data_path, force=force))
+    result = asyncio_run(import_json_to_postgres(data_path, force=force, force_token=force_token))
     conversion_log.info("JSON import result: %s", result.value)
     if result is ImportResult.TARGET_NOT_EMPTY:
         sys.exit(ExitCodes.CONFIGURATION_ERROR)

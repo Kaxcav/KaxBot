@@ -124,7 +124,7 @@ runs the bot without extra configuration.
    | `DATABASE_URL` | recommended | PostgreSQL connection URL (Railway reference variable) |
    | `KAXBOT_STORAGE_TYPE` | no | Force `json` or `postgres` instead of auto-detecting |
    | `KAXBOT_SKIP_JSON_IMPORT` | no | `1` skips the JSON to PostgreSQL import on boot |
-   | `KAXBOT_FORCE_JSON_IMPORT` | no | `1` replaces PostgreSQL data with the JSON data on the volume (one deploy only) |
+   | `KAXBOT_FORCE_JSON_IMPORT` | no | Any new value (`1`, then `2`, ...) wipes PostgreSQL and re-imports the JSON data on the volume once, even after an earlier import; `0` or unset does nothing |
 
 6. Deploy, then invite the bot with the OAuth2 URL generator (`bot` and
    `applications.commands` scopes).
