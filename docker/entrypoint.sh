@@ -49,6 +49,12 @@ kaxbot-setup --no-prompt \
 
 set -- "$instance" --no-prompt --prefix "${KAXBOT_PREFIX:-!}" "$@"
 
+# Space-separated cog names to force-load on every boot (e.g. "munay assistant").
+if [ -n "${KAXBOT_LOAD_COGS:-}" ]; then
+    # shellcheck disable=SC2086 # word splitting is the intent
+    set -- "$@" --load-cogs $KAXBOT_LOAD_COGS
+fi
+
 if [ -n "${KAXBOT_OWNER:-}" ]; then
     set -- "$@" --owner "$KAXBOT_OWNER"
 fi

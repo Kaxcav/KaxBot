@@ -3,8 +3,8 @@
   "software_id": "kaxbot",
   "software_name": "KaxBot",
   "repo_root_hint": "/home/kaxcav/KaxBot",
-  "revision": 11,
-  "updated_at": "2026-12-01T19:59:40.387917862+00:00",
+  "revision": 12,
+  "updated_at": "2026-12-03T09:21:21.971049006+00:00",
   "architecture_plane": {
     "nodes": [
       {
@@ -112,7 +112,12 @@
           "@REQ-AUDIO-001",
           "@REQ-VER-001",
           "@REQ-SLASH-001",
-          "@REQ-ENVAPI-001"
+          "@REQ-ENVAPI-001",
+          "@REQ-MUNAY-001",
+          "@REQ-MUNAY-002",
+          "@REQ-MUNAY-003",
+          "@REQ-MUNAY-004",
+          "@REQ-MUNAY-005"
         ],
         "public_symbols": [
           "WAITING_FOR_MSGID",
@@ -261,7 +266,12 @@
           "@REQ-AUDIO-001",
           "@REQ-VER-001",
           "@REQ-SLASH-001",
-          "@REQ-ENVAPI-001"
+          "@REQ-ENVAPI-001",
+          "@REQ-MUNAY-001",
+          "@REQ-MUNAY-002",
+          "@REQ-MUNAY-003",
+          "@REQ-MUNAY-004",
+          "@REQ-MUNAY-005"
         ],
         "public_symbols": [],
         "cmmi_state": "PlannedAndLocked",
@@ -319,7 +329,8 @@
           "docker/**"
         ],
         "requirement_ids": [
-          "@REQ-PG-001"
+          "@REQ-PG-001",
+          "@REQ-MUNAY-002"
         ],
         "public_symbols": [],
         "cmmi_state": "PlannedAndLocked",
