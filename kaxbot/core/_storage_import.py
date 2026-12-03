@@ -5,7 +5,8 @@ deploy which switches from JSON to PostgreSQL keeps all existing settings.
 
 The import is idempotent and refuses to overwrite live data:
 
-* a marker file in the data path records a finished import, so it never runs twice;
+* a marker file in the data path records a finished import, so it never runs twice,
+  unless a new ``force_token`` asks for one more forced re-import;
 * if the target database already holds KaxBot data, nothing is written unless
   ``force=True`` is passed, in which case the database is wiped first;
 * if the copy fails part way, everything written to PostgreSQL is dropped again,
@@ -55,6 +56,14 @@ def _json_basic_config(data_path: Path) -> Dict[str, Any]:
     return cfg
 
 
+def _marker_force_token(marker: Path) -> Optional[str]:
+    try:
+        token = json.loads(marker.read_text(encoding="utf-8")).get("force_token")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return token if isinstance(token, str) else None
+
+
 async def _target_has_data(driver_cls) -> bool:
     async for _cog in driver_cls.aiter_cogs():
         return True
@@ -66,6 +75,7 @@ async def import_json_to_postgres(
     *,
     storage_details: Optional[Dict[str, Any]] = None,
     force: bool = False,
+    force_token: Optional[str] = None,
 ) -> ImportResult:
     """Copy every Config entry found under ``data_path`` into PostgreSQL.
 
@@ -81,6 +91,10 @@ async def import_json_to_postgres(
         A finished import (marker file present) is still skipped, so a forgotten
         force flag cannot wipe the database on every boot; delete the marker
         file to import again.
+    force_token
+        Re-import even after a finished import, wiping PostgreSQL first (implies
+        ``force``). Runs once per distinct token: the token is stored in the
+        marker, so leaving the same value set does not wipe the database again.
     """
     # Imported lazily: kaxbot.core._config pulls in Config, which must not be
     # imported before the basic configuration below is loaded.
@@ -90,9 +104,20 @@ async def import_json_to_postgres(
     data_path = data_path.resolve()
     marker = data_path / MARKER_FILE_NAME
 
+    force_token = force_token or None
+    if force_token is not None:
+        force = True
     if marker.exists():
-        log.info("JSON data in %s was already imported into PostgreSQL; skipping.", data_path)
-        return ImportResult.ALREADY_IMPORTED
+        done_token = _marker_force_token(marker)
+        if force_token is None or force_token == done_token:
+            log.info("JSON data in %s was already imported into PostgreSQL; skipping.", data_path)
+            return ImportResult.ALREADY_IMPORTED
+        log.warning(
+            "New force token %r (last forced import: %r): re-importing %s into PostgreSQL.",
+            force_token,
+            done_token,
+            data_path,
+        )
     if not json_data_present(data_path):
         log.info("No JSON backend data found in %s; nothing to import.", data_path)
         return ImportResult.NO_JSON_DATA
@@ -140,6 +165,7 @@ async def import_json_to_postgres(
             {
                 "imported_at": datetime.now(timezone.utc).isoformat(),
                 "cogs": sorted(set(imported)),
+                "force_token": force_token,
             },
             indent=2,
         ),
