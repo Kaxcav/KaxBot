@@ -333,11 +333,92 @@ async def test_ai_tool_loop_reports_only_the_callers_licenses(munay, ai, fake_ai
     )
     fake_ai_provider.queue("Sua licenca MASTER esta ativa.")
     channel = type("C", (), {"id": 5, "guild": guild})()
+    ticket = {"number": 1, "owner": BUYER}
     answer = await cog._run_ai(
-        channel, buyer, [{"role": "user", "content": "minha chave?"}], ticket=None
+        channel, buyer, [{"role": "user", "content": "minha chave?"}], ticket=ticket
     )
     assert answer == "Sua licenca MASTER esta ativa."
     second = fake_ai_provider.requests[1]
     result = second.messages[-1]["content"][0]
     assert result["type"] == "tool_result" and "KAX2-...-AB12" in result["content"]
-    assert [t["name"] for t in fake_ai_provider.requests[0].tools] == ["minhas_licencas"]
+    tools = [t["name"] for t in fake_ai_provider.requests[0].tools]
+    assert tools == ["minhas_licencas", "chamar_equipe"]
+
+
+async def test_public_support_channel_gets_no_tools(munay, ai, fake_ai_provider):
+    cog, guild, buyer, role = munay
+    fake_ai_provider.queue("Use /chave para ver sua licenca.")
+    channel = type("C", (), {"id": 6, "guild": guild})()
+    answer = await cog._run_ai(
+        channel, buyer, [{"role": "user", "content": "qual minha chave?"}], ticket=None
+    )
+    assert answer.startswith("Use /chave")
+    assert fake_ai_provider.requests[0].tools is None
+
+
+class FeedAPI(FakeAPI):
+    def __init__(self, pages, fail_on=None):
+        super().__init__()
+        self.pages = list(pages)
+        self.stored = None
+        self.fail_on = fail_on
+
+    async def get_cursor(self, consumer):
+        return self.stored
+
+    async def put_cursor(self, consumer, cursor):
+        self.stored = cursor
+
+    async def events(self, after, *, wait=25, limit=100):
+        if not self.pages:
+            raise MunayAPIError("stop", status=503)
+        events = [e for e in self.pages.pop(0) if e["cursor"] > after]
+        return {"events": events, "next_cursor": events[-1]["cursor"] if events else after}
+
+    async def entitlement(self, discord_id):
+        if self.fail_on:
+            raise MunayAPIError("down", status=503)
+        return None
+
+
+def _issued(cursor, license_id):
+    return {
+        "cursor": cursor,
+        "type": "license.issued",
+        "data": {"discord_id": str(BUYER), "license_id": license_id, "claim_url": "u"},
+    }
+
+
+async def test_interrupted_backfill_never_dms_old_claim_links(munay):
+    cog, guild, buyer, role = munay
+    await _bind(cog, guild)
+    page = [_issued(i, i) for i in range(1, 101)]
+    api = FeedAPI([page])
+    with pytest.raises(MunayAPIError):
+        await cog._consume(api)  # dies after one full page, mid-backfill
+    assert api.stored == 100 and not await cog.config.backfill_done()
+    api.pages = [[_issued(101, 101)]]
+    with pytest.raises(MunayAPIError):
+        await cog._consume(api)  # restart: still backfill, then caught up
+    buyer.send.assert_not_awaited()
+    assert await cog.config.backfill_done()
+
+
+async def test_failed_event_checkpoints_and_replay_does_not_dm_twice(munay):
+    cog, guild, buyer, role = munay
+    await _bind(cog, guild)
+    await cog.config.backfill_done.set(True)
+    expired = {"cursor": 2, "type": "license.expired", "data": {"discord_id": str(BUYER)}}
+    api = FeedAPI([[_issued(1, 7), expired]], fail_on="expired")
+    with pytest.raises(MunayAPIError):
+        await cog._consume(api)
+    assert api.stored == 1
+    assert buyer.send.await_count == 1
+    api.fail_on = None
+    api.pages = [[_issued(1, 7), expired]]
+    with pytest.raises(MunayAPIError):
+        await cog._consume(api)
+    assert api.stored == 2
+    assert buyer.send.await_count == 1
+    await cog.handle_event(api, _issued(3, 7), backfill=False)
+    assert buyer.send.await_count == 1

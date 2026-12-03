@@ -1,7 +1,8 @@
 """Async client for the Munay internal REST contract (``/internal/v1``).
 
 The Worker ``kax-admin-v2`` (``api.sejamunay.com.br``) authenticates every call
-with a bearer token from its ``KAX_INTERNAL_TOKENS`` map (scope ``bot``) and an
+with a bearer token from its ``KAX_INTERNAL_TOKENS`` map (scopes ``bot`` and,
+for :meth:`MunayAPI.rekey`, ``licenses:write``) and an
 ``X-Actor`` header; every mutation carries an ``Idempotency-Key`` that is reused
 across retries so the Worker answers a replay without applying it twice.
 """

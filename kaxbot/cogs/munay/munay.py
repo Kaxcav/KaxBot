@@ -60,6 +60,7 @@ _GRANT_EVENTS = frozenset(
         "license.created",
         "license.extended",
         "license.migrated",
+        "license.active",
         "license.rekeyed",
         "discord.linked",
     }
@@ -100,11 +101,36 @@ _GLOBAL_DEFAULTS: Dict[str, Any] = {
     "guild_id": 0,
     "deliver_claim_links": True,
     "remove_role_on_expire": True,
+    # False until the first full replay of the outbox finished; survives restarts so an
+    # interrupted backfill never turns into a burst of DMs with old claim links.
+    "backfill_done": False,
+    # license_id -> epoch of the claim-link DM, so replays never DM twice.
+    "delivered": {},
 }
+_DELIVERED_CAP = 5000
 
 
 def _now() -> int:
     return int(datetime.now(timezone.utc).timestamp())
+
+
+def _store_only():
+    """Restrict a command to the configured MUNAY ADMIN guild.
+
+    Without it, staff of any other server the bot is in could query licenses of
+    members they share with the store or redirect the purchase feed.
+    """
+
+    async def predicate(ctx: commands.Context) -> bool:
+        guild = await ctx.cog.munay_guild()
+        return guild is not None and ctx.guild is not None and ctx.guild.id == guild.id
+
+    return commands.check(predicate)
+
+
+async def _defer(ctx: commands.Context) -> None:
+    if ctx.interaction is not None and not ctx.interaction.response.is_done():
+        await ctx.defer(ephemeral=True)
 
 
 @cog_i18n(_)
@@ -120,23 +146,28 @@ class Munay(commands.Cog):
         self.session: Optional[aiohttp.ClientSession] = None
         self._tasks: List[asyncio.Task] = []
         self._pending_ai: Dict[int, asyncio.Task] = {}
-        self._ai_locks: Dict[int, asyncio.Lock] = {}
         self._ticket_lock = asyncio.Lock()
+        self._ai_running: set = set()
+        self._ai_rerun: set = set()
+        self._closing: set = set()
+        self._views: List[discord.ui.View] = []
         self.consumer_state: Dict[str, Any] = {"cursor": None, "error": None, "last_poll": None}
 
     # ------------------------------------------------------------------ lifecycle
 
     async def cog_load(self) -> None:
         self.session = aiohttp.ClientSession()
-        self.bot.add_view(TicketPanelView(self))
-        self.bot.add_view(TicketControlView(self))
-        self.bot.add_view(UpdatePingView(self))
+        self._views = [TicketPanelView(self), TicketControlView(self), UpdatePingView(self)]
+        for view in self._views:
+            self.bot.add_view(view)
         self._tasks.append(asyncio.create_task(self._bootstrap()))
         self._tasks.append(asyncio.create_task(self._consume_forever()))
 
     async def cog_unload(self) -> None:
         for task in [*self._tasks, *self._pending_ai.values()]:
             task.cancel()
+        for view in self._views:
+            view.stop()
         if self.session is not None:
             await self.session.close()
             self.session = None
@@ -197,6 +228,18 @@ class Munay(commands.Cog):
         role_id = await self.config.guild(guild).get_attr(key)()
         return guild.get_role(role_id) if role_id else None
 
+    @staticmethod
+    async def _send_with_persistent_view(send, view: discord.ui.View, **kwargs: Any):
+        """Send ``view``'s buttons without keeping a per-message view alive.
+
+        The components are dispatched by the instances registered in :meth:`cog_load`
+        (matched by ``custom_id``), so the copy attached here is dropped from the view
+        store right after sending instead of accumulating forever.
+        """
+        message = await send(view=view, **kwargs)
+        view.stop()
+        return message
+
     async def staff_log(
         self,
         guild: discord.Guild,
@@ -251,8 +294,6 @@ class Munay(commands.Cog):
             report.append(f"{key}: {getattr(obj, 'name', None) or '(nao encontrado)'}")
         await conf.staff_roles.set([r.id for r in staff])
         report.append(f"staff_roles: {humanize_list([r.name for r in staff]) or '(nenhum)'}")
-        if not await self.config.guild_id():
-            await self.config.guild_id.set(guild.id)
         return report
 
     async def post_panel(self, guild: discord.Guild) -> Optional[discord.Message]:
@@ -277,7 +318,9 @@ class Munay(commands.Cog):
             ),
             colour=_EMBED_COLOR,
         )
-        message = await channel.send(embed=embed, view=TicketPanelView(self))
+        message = await self._send_with_persistent_view(
+            channel.send, TicketPanelView(self), embed=embed
+        )
         await conf.panel_message.set(message.id)
         return message
 
@@ -412,10 +455,11 @@ class Munay(commands.Cog):
             colour=_EMBED_COLOR,
         )
         embed.add_field(name=_("Problema informado"), value=problem[:1000], inline=False)
-        await channel.send(
+        await self._send_with_persistent_view(
+            channel.send,
+            TicketControlView(self),
             content=member.mention,
             embed=embed,
-            view=TicketControlView(self),
             allowed_mentions=discord.AllowedMentions(users=[member]),
         )
         await interaction.followup.send(
@@ -443,6 +487,7 @@ class Munay(commands.Cog):
             )
             return
         await self._update_ticket(channel, claimed_by=interaction.user.id, ai_paused=True)
+        self._cancel_ai(channel.id)
         await interaction.response.send_message(
             _("{staff} assumiu este ticket. O atendente virtual foi pausado.").format(
                 staff=interaction.user.mention
@@ -529,6 +574,12 @@ class Munay(commands.Cog):
                 _("So o dono do ticket ou a equipe pode fechar."), ephemeral=True
             )
             return
+        if channel.id in self._closing:
+            await interaction.response.send_message(
+                _("Este ticket ja esta sendo fechado."), ephemeral=True
+            )
+            return
+        self._closing.add(channel.id)
         await interaction.response.send_message(
             _("Ticket encerrado por {user}. Este canal sera apagado em 5 segundos.").format(
                 user=interaction.user.mention
@@ -540,9 +591,16 @@ class Munay(commands.Cog):
     async def _finish_ticket(
         self, channel: discord.TextChannel, ticket: Dict[str, Any], closer: discord.abc.User
     ) -> None:
-        pending = self._pending_ai.pop(channel.id, None)
-        if pending is not None:
-            pending.cancel()
+        self._closing.add(channel.id)
+        self._cancel_ai(channel.id)
+        try:
+            await self._archive_ticket(channel, ticket, closer)
+        finally:
+            self._closing.discard(channel.id)
+
+    async def _archive_ticket(
+        self, channel: discord.TextChannel, ticket: Dict[str, Any], closer: discord.abc.User
+    ) -> None:
         transcript = await self._transcript(channel)
         opened = ticket.get("opened_at")
         await self.staff_log(
@@ -568,9 +626,7 @@ class Munay(commands.Cog):
             return
         async with self.config.guild(channel.guild).tickets() as tickets:
             tickets.pop(str(channel.id), None)
-        pending = self._pending_ai.pop(channel.id, None)
-        if pending is not None:
-            pending.cancel()
+        self._cancel_ai(channel.id)
 
     # ------------------------------------------------------------------ purchases
 
@@ -590,6 +646,7 @@ class Munay(commands.Cog):
                 await asyncio.sleep(60)
                 continue
             warned = False
+            started = _now()
             try:
                 await self._consume(api)
             except asyncio.CancelledError:
@@ -600,30 +657,41 @@ class Munay(commands.Cog):
             except Exception as exc:  # noqa: BLE001 - the consumer must never die
                 self.consumer_state["error"] = repr(exc)
                 log.exception("Unexpected error in the Munay outbox consumer")
+            last = self.consumer_state.get("last_poll") or 0
+            delay = 5.0 if last >= started else min(delay * 2, 300.0)
             await asyncio.sleep(delay)
-            delay = min(delay * 2, 300.0)
 
     async def _consume(self, api: MunayAPI) -> None:
-        cursor = await api.get_cursor(CONSUMER)
-        # Without a stored cursor this is the first run: replay history to grant roles
-        # to past buyers, but never DM old claim links.
-        backfill = cursor is None
-        cursor = cursor or 0
+        cursor = await api.get_cursor(CONSUMER) or 0
+        # Until the first full replay finishes, past purchases only get the role: old
+        # claim links are never DMed. The flag lives in Config so a restart mid-replay
+        # stays in backfill mode.
+        backfill = not await self.config.backfill_done()
         limit = 100
         while True:
             page = await api.events(cursor, wait=0 if backfill else 25, limit=limit)
             events = page.get("events") or []
-            for event in events:
-                try:
-                    await self.handle_event(api, event, backfill=backfill)
-                except discord.HTTPException as exc:
-                    log.warning("Discord error handling event %s: %s", event.get("cursor"), exc)
-            next_cursor = int(page.get("next_cursor") or cursor)
-            if next_cursor != cursor or backfill:
-                await api.put_cursor(CONSUMER, next_cursor)
-            cursor = next_cursor
+            try:
+                for event in events:
+                    try:
+                        await self.handle_event(api, event, backfill=backfill)
+                    except discord.HTTPException as exc:
+                        log.warning(
+                            "Discord error handling event %s: %s", event.get("cursor"), exc
+                        )
+                    except MunayAPIError:
+                        raise
+                    except Exception:  # noqa: BLE001 - a malformed event must not stall the feed
+                        log.exception("Skipping Munay event %s", event.get("cursor"))
+                    cursor = int(event.get("cursor") or cursor)
+            finally:
+                # Checkpoint up to the last handled event even when one fails, so a retry
+                # resumes at the failing event instead of replaying the whole page.
+                await api.put_cursor(CONSUMER, cursor)
+            cursor = max(cursor, int(page.get("next_cursor") or cursor))
             if backfill and len(events) < limit:
                 backfill = False
+                await self.config.backfill_done.set(True)
                 log.info("Munay outbox backfill finished at cursor %s", cursor)
             self.consumer_state.update(cursor=cursor, error=None, last_poll=_now())
 
@@ -678,8 +746,13 @@ class Munay(commands.Cog):
             return
         tier = data.get("tier_name") or "?"
         claim_url = data.get("claim_url")
+        license_key = str(data.get("license_id") or data.get("order_id") or "")
+        if license_key and license_key in await self.config.delivered():
+            return
         delivered = False
         if claim_url and await self.config.deliver_claim_links():
+            # Record before sending: a crash between the two must not cause a second DM.
+            await self._mark_delivered(license_key)
             delivered = await self._dm_claim_link(guild, user_id, tier, str(claim_url))
         await self.staff_log(
             guild,
@@ -691,6 +764,15 @@ class Munay(commands.Cog):
             + ("entregue" if delivered else "nao entregue (DM fechada?)"),
             colour=discord.Colour.green(),
         )
+
+    async def _mark_delivered(self, license_key: str) -> None:
+        if not license_key:
+            return
+        async with self.config.delivered() as delivered:
+            delivered[license_key] = _now()
+            if len(delivered) > _DELIVERED_CAP:
+                for old in sorted(delivered, key=delivered.get)[: len(delivered) - _DELIVERED_CAP]:
+                    delivered.pop(old, None)
 
     async def _dm_claim_link(
         self, guild: discord.Guild, user_id: int, tier: str, claim_url: str
@@ -807,10 +889,11 @@ class Munay(commands.Cog):
         )
         embed.set_footer(text=_("Publicado por {author}").format(author=author.display_name))
         role = await self._role(guild, "update_role") if ping else None
-        message = await channel.send(
+        message = await self._send_with_persistent_view(
+            channel.send,
+            UpdatePingView(self),
             content=role.mention if role else None,
             embed=embed,
-            view=UpdatePingView(self),
             allowed_mentions=discord.AllowedMentions(roles=[role] if role else False),
         )
         await self.staff_log(
@@ -851,12 +934,16 @@ class Munay(commands.Cog):
         if role is None or not isinstance(member, discord.Member):
             await interaction.response.send_message(_("Indisponivel agora."), ephemeral=True)
             return
-        if role in member.roles:
-            await member.remove_roles(role, reason="Opt-out de avisos de atualizacao")
-            text = _("Voce nao vai mais ser avisado das atualizacoes.")
-        else:
-            await member.add_roles(role, reason="Opt-in de avisos de atualizacao")
-            text = _("Pronto, voce vai ser avisado das proximas atualizacoes.")
+        try:
+            if role in member.roles:
+                await member.remove_roles(role, reason="Opt-out de avisos de atualizacao")
+                text = _("Voce nao vai mais ser avisado das atualizacoes.")
+            else:
+                await member.add_roles(role, reason="Opt-in de avisos de atualizacao")
+                text = _("Pronto, voce vai ser avisado das proximas atualizacoes.")
+        except discord.HTTPException as exc:
+            log.warning("Update ping toggle failed for %s: %s", member.id, exc)
+            text = _("Nao consegui alterar seu cargo agora. Avise a equipe.")
         await interaction.response.send_message(text, ephemeral=True)
 
     # ------------------------------------------------------------------ AI support
@@ -886,18 +973,29 @@ class Munay(commands.Cog):
                 await self._update_ticket(
                     message.channel, ai_paused=True, claimed_by=message.author.id
                 )
-                pending = self._pending_ai.pop(message.channel.id, None)
-                if pending is not None:
-                    pending.cancel()
+                self._cancel_ai(message.channel.id)
             return
         if ticket.get("ai_paused"):
             return
         self._schedule_ai(message.channel, message.author, delay=_AI_DEBOUNCE)
 
+    def _cancel_ai(self, channel_id: int) -> None:
+        self._ai_rerun.discard(channel_id)
+        pending = self._pending_ai.pop(channel_id, None)
+        if pending is not None and channel_id not in self._ai_running:
+            pending.cancel()
+
     def _schedule_ai(
         self, channel: discord.TextChannel, member: discord.Member, *, delay: float
     ) -> None:
-        """Debounce bursts of messages into one answer per pause in the conversation."""
+        """Debounce bursts of messages into one answer per pause in the conversation.
+
+        A message that arrives while an answer is being generated does not cancel it
+        (the tokens are already spent); it queues one more answer right after.
+        """
+        if channel.id in self._ai_running:
+            self._ai_rerun.add(channel.id)
+            return
         previous = self._pending_ai.pop(channel.id, None)
         if previous is not None:
             previous.cancel()
@@ -912,52 +1010,65 @@ class Munay(commands.Cog):
             await asyncio.sleep(delay)
         except asyncio.CancelledError:
             return
-        lock = self._ai_locks.setdefault(channel.id, asyncio.Lock())
-        async with lock:
-            ticket = await self._ticket(channel)
-            if ticket is None or ticket.get("ai_paused"):
-                return
-            if not await ai.is_available(channel.guild):
-                return
-            turns = []
-            async for msg in channel.history(limit=_HISTORY_LIMIT, oldest_first=False):
-                content = msg.content
-                if msg.author.id == self.bot.user.id:
-                    if msg.embeds or not content:
-                        continue
-                    turns.append({"bot": True, "content": content})
+        self._ai_running.add(channel.id)
+        try:
+            await self._reply_in_ticket(channel, member)
+        finally:
+            self._ai_running.discard(channel.id)
+            if self._pending_ai.get(channel.id) is asyncio.current_task():
+                del self._pending_ai[channel.id]
+        if channel.id in self._ai_rerun:
+            self._ai_rerun.discard(channel.id)
+            self._schedule_ai(channel, member, delay=_AI_DEBOUNCE)
+
+    async def _reply_in_ticket(self, channel: discord.TextChannel, member: discord.Member) -> None:
+        ticket = await self._ticket(channel)
+        if ticket is None or ticket.get("ai_paused") or channel.id in self._closing:
+            return
+        if not await ai.is_available(channel.guild):
+            return
+        turns = []
+        async for msg in channel.history(limit=_HISTORY_LIMIT, oldest_first=False):
+            content = msg.content
+            if msg.author.id == self.bot.user.id:
+                if msg.embeds or not content:
                     continue
-                staff = msg.author.id != ticket["owner"] and await self.is_staff(msg.author)
-                turns.append(
-                    {
-                        "bot": False,
-                        "author": msg.author.display_name,
-                        "staff": staff,
-                        "content": content,
-                    }
-                )
-            turns.reverse()
-            if ticket.get("problem"):
-                turns.insert(
-                    0,
-                    {"bot": False, "author": member.display_name, "content": ticket["problem"]},
-                )
-            history = build_history(turns)
-            if not history:
-                return
-            context = (
-                f"[contexto] Ticket privado #{ticket['number']} no servidor {channel.guild.name}. "
-                f"Cliente: {member.display_name} (id {member.id}). Hora "
-                f"{datetime.now(timezone.utc).isoformat(timespec='minutes')} UTC."
+                turns.append({"bot": True, "content": content})
+                continue
+            staff = msg.author.id != ticket["owner"] and await self.is_staff(msg.author)
+            turns.append(
+                {
+                    "bot": False,
+                    "author": msg.author.display_name,
+                    "staff": staff,
+                    "content": content,
+                }
             )
-            history[0]["content"] = f"{context}\n\n{history[0]['content']}"
-            async with channel.typing():
-                answer = await self._run_ai(channel, member, history, ticket=ticket)
-            if answer:
-                for page in list(pagify(answer, page_length=1990))[:3]:
-                    await channel.send(page, allowed_mentions=_NO_MENTIONS)
-        if self._pending_ai.get(channel.id) is asyncio.current_task():
-            del self._pending_ai[channel.id]
+        turns.reverse()
+        if ticket.get("problem"):
+            turns.insert(
+                0,
+                {"bot": False, "author": member.display_name, "content": ticket["problem"]},
+            )
+        history = build_history(turns)
+        if not history:
+            return
+        context = (
+            f"[contexto] Ticket privado #{ticket['number']} no servidor {channel.guild.name}. "
+            f"Cliente: {member.display_name} (id {member.id}). Hora "
+            f"{datetime.now(timezone.utc).isoformat(timespec='minutes')} UTC."
+        )
+        history[0]["content"] = f"{context}\n\n{history[0]['content']}"
+        async with channel.typing():
+            answer = await self._run_ai(channel, member, history, ticket=ticket)
+        latest = await self._ticket(channel)
+        if not answer or latest is None:
+            return
+        if latest.get("ai_paused") and not latest.get("escalated"):
+            # Staff claimed the ticket while the model was answering: drop the reply.
+            return
+        for page in list(pagify(answer, page_length=1990))[:3]:
+            await channel.send(page, allowed_mentions=_NO_MENTIONS)
 
     async def _answer_support_channel(self, message: discord.Message) -> None:
         member = message.author
@@ -967,9 +1078,10 @@ class Munay(commands.Cog):
         if blocked is not None and blocked in member.roles:
             return
         context = (
-            "[contexto] Mensagem publica no canal de suporte. Responda em poucas linhas. Se o "
-            "caso exigir a equipe ou dados privados, oriente o membro a clicar em Abrir ticket "
-            "na mensagem fixada do canal (nao chame chamar_equipe aqui)."
+            "[contexto] Mensagem publica no canal de suporte. Responda em poucas linhas e nunca "
+            "mostre dados de licenca aqui. Para ver a propria chave ou licenca, o membro usa o "
+            "comando /chave (resposta privada). Se o caso exigir a equipe, oriente a clicar em "
+            "Abrir ticket abaixo. As ferramentas nao estao disponiveis neste canal."
         )
         history = [
             {
@@ -982,11 +1094,12 @@ class Munay(commands.Cog):
         if not answer:
             return
         try:
-            await message.reply(
-                list(pagify(answer, page_length=1990))[0],
+            await self._send_with_persistent_view(
+                message.reply,
+                TicketPanelView(self),
+                content=list(pagify(answer, page_length=1990))[0],
                 mention_author=False,
                 allowed_mentions=_NO_MENTIONS,
-                view=TicketPanelView(self),
             )
         except discord.HTTPException:
             log.exception("Could not reply in the support channel")
@@ -1003,7 +1116,8 @@ class Munay(commands.Cog):
         system = SUPPORT_SYSTEM_PROMPT + (
             f"\n\nInformacoes adicionais da equipe:\n{extra}" if extra else ""
         )
-        tools = SUPPORT_TOOLS if ticket is not None else SUPPORT_TOOLS[:1]
+        # Public channel: no tools, so license data can never be posted publicly.
+        tools = SUPPORT_TOOLS if ticket is not None else None
         messages = list(history)
         for step in range(_AI_MAX_STEPS):
             try:
@@ -1070,6 +1184,7 @@ class Munay(commands.Cog):
 
     @commands.hybrid_group(name="munay")
     @commands.guild_only()
+    @_store_only()
     @commands.admin_or_permissions(manage_messages=True)
     async def munay(self, ctx: commands.Context) -> None:
         """Ferramentas da equipe MUNAY ADMIN."""
@@ -1077,6 +1192,7 @@ class Munay(commands.Cog):
     @munay.command(name="status")
     async def munay_status(self, ctx: commands.Context) -> None:
         """Mostra a configuracao e o estado da sincronizacao de compras."""
+        await _defer(ctx)
         conf = await self.config.guild(ctx.guild).all()
         api = await self._api()
         state = self.consumer_state
@@ -1113,6 +1229,7 @@ class Munay(commands.Cog):
     @munay.command(name="painel")
     async def munay_panel(self, ctx: commands.Context) -> None:
         """(Re)publica o botao de abrir ticket no canal de suporte."""
+        await _defer(ctx)
         message = await self.post_panel(ctx.guild)
         if message is None:
             await ctx.send(_("Canal de suporte nao configurado. Use `munayset autosetup`."))
@@ -1122,6 +1239,7 @@ class Munay(commands.Cog):
     @munay.command(name="sync")
     async def munay_sync(self, ctx: commands.Context) -> None:
         """Da o cargo Cliente a todo membro vinculado com licenca ativa."""
+        await _defer(ctx)
         api = await self._api()
         if api is None:
             await ctx.send(_("API Munay sem token configurado."))
@@ -1142,6 +1260,7 @@ class Munay(commands.Cog):
     @app_commands.describe(member="Membro a consultar")
     async def munay_licenses(self, ctx: commands.Context, member: discord.Member) -> None:
         """Mostra as licencas de um membro (sem a chave completa)."""
+        await _defer(ctx)
         api = await self._api()
         if api is None:
             await ctx.send(_("API Munay sem token configurado."))
@@ -1156,7 +1275,16 @@ class Munay(commands.Cog):
             description=licenses_summary(licenses),
             colour=_EMBED_COLOR,
         )
-        await ctx.send(embed=embed, ephemeral=True)
+        if ctx.interaction is not None:
+            await ctx.send(embed=embed, ephemeral=True)
+            return
+        # Prefix invocation would post in the channel; keep license data private.
+        try:
+            await ctx.author.send(embed=embed)
+        except discord.HTTPException:
+            await ctx.send(_("Abra sua DM ou use /munay licencas."))
+            return
+        await ctx.tick()
 
     @munay.command(name="novachave")
     @commands.admin_or_permissions(manage_guild=True)
@@ -1166,7 +1294,11 @@ class Munay(commands.Cog):
     async def munay_rekey(
         self, ctx: commands.Context, member: discord.Member, license_id: int
     ) -> None:
-        """Gera chave nova para a licenca (a antiga para de funcionar) e envia na DM do dono."""
+        """Gera chave nova para a licenca (a antiga para de funcionar) e envia na DM do dono.
+
+        O token do bot precisa do escopo `licenses:write` no Worker (alem de `bot`).
+        """
+        await _defer(ctx)
         api = await self._api()
         if api is None:
             await ctx.send(_("API Munay sem token configurado."))
@@ -1224,6 +1356,10 @@ class Munay(commands.Cog):
         if ticket is None:
             await ctx.send(_("Este canal nao e um ticket."), ephemeral=True)
             return
+        if ctx.channel.id in self._closing:
+            await ctx.send(_("Este ticket ja esta sendo fechado."), ephemeral=True)
+            return
+        self._closing.add(ctx.channel.id)
         await ctx.send(_("Ticket encerrado. Este canal sera apagado em 5 segundos."))
         await self._finish_ticket(ctx.channel, ticket, ctx.author)
 
@@ -1237,14 +1373,30 @@ class Munay(commands.Cog):
 
     @munayset.command(name="autosetup")
     async def munayset_autosetup(self, ctx: commands.Context) -> None:
-        """Liga canais e cargos pelo nome, define este servidor como a loja e publica o painel."""
-        await self.config.guild_id.set(ctx.guild.id)
+        """Liga canais e cargos pelo nome e publica o painel neste servidor (a loja)."""
+        store = await self.munay_guild()
+        if store is None:
+            if not await self.bot.is_owner(ctx.author):
+                await ctx.send(_("So o dono do bot define o servidor da loja (`munayset loja`)."))
+                return
+            await self.config.guild_id.set(ctx.guild.id)
+        elif store.id != ctx.guild.id:
+            await ctx.send(_("Este servidor nao e o servidor da loja."))
+            return
         report = await self.autosetup(ctx.guild)
         panel = await self.post_panel(ctx.guild)
         report.append(f"painel: {panel.jump_url if panel else '(sem canal de suporte)'}")
         await ctx.send(box("\n".join(report), lang="ini"))
 
+    @munayset.command(name="loja")
+    @commands.is_owner()
+    async def munayset_store(self, ctx: commands.Context) -> None:
+        """Define este servidor como o servidor da loja (cargos, logs e compras)."""
+        await self.config.guild_id.set(ctx.guild.id)
+        await ctx.tick()
+
     @munayset.command(name="ai")
+    @_store_only()
     async def munayset_ai(self, ctx: commands.Context, where: str, enabled: bool) -> None:
         """Liga ou desliga a IA: `suporte` (canal publico) ou `tickets`."""
         key = {"suporte": "ai_support_channel", "tickets": "ai_tickets"}.get(where.lower())
@@ -1255,6 +1407,7 @@ class Munay(commands.Cog):
         await ctx.tick()
 
     @munayset.command(name="conhecimento")
+    @_store_only()
     async def munayset_knowledge(self, ctx: commands.Context, *, text: str = "") -> None:
         """Define informacoes extras para a IA (precos, avisos, FAQ). Vazio limpa."""
         await self.config.guild(ctx.guild).extra_knowledge.set(text.strip()[:6000])
